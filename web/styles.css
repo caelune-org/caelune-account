@@ -728,6 +728,28 @@ input:focus {
 	}
 }
 
+.pwa-bar {
+	position: fixed;
+	left: 16px;
+	right: 16px;
+	bottom: calc(16px + env(safe-area-inset-bottom));
+	z-index: 20;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	padding: 10px 12px;
+	border-radius: 16px;
+	background: var(--card);
+	box-shadow: var(--shadow);
+	color: var(--muted);
+	font-size: 13.5px;
+}
+
+.pwa-bar span {
+	margin-right: auto;
+}
+
 @media (max-width: 860px) {
 	.console {
 		grid-template-columns: 1fr;

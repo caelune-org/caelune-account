@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, api, type ConsoleData } from "./lib/api.ts";
+import { api, type ConsoleData } from "./lib/api.ts";
 import { useRoute } from "./lib/route.ts";
+import { PwaBar } from "./components/PwaBar.tsx";
 import { Apps } from "./pages/Apps.tsx";
 import { Login } from "./pages/Login.tsx";
 import { Overview } from "./pages/Overview.tsx";
@@ -18,9 +19,8 @@ export function App() {
 			const next = await api<ConsoleData>("/api/console");
 			setData(next);
 			return next;
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 401) setData(null);
-			else throw err;
+		} catch {
+			setData(null);
 			return null;
 		} finally {
 			setReady(true);
@@ -58,29 +58,35 @@ export function App() {
 		go("login");
 	};
 
+	let body;
 	if (!ready) {
-		return (
+		body = (
 			<div className="boot">
 				<div className="boot-orb" />
 			</div>
 		);
-	}
-
-	if (!data || route === "login") {
-		return <Login />;
+	} else if (!data || route === "login") {
+		body = <Login />;
+	} else {
+		body = (
+			<Shell data={data} route={route} go={go} onSignOut={() => void signOut()}>
+				{route === "security" ? (
+					<Security data={data} onChange={setData} />
+				) : route === "sessions" ? (
+					<Sessions data={data} onChange={setData} onSignOut={() => void signOut()} />
+				) : route === "apps" ? (
+					<Apps data={data} onChange={setData} />
+				) : (
+					<Overview data={data} go={go} />
+				)}
+			</Shell>
+		);
 	}
 
 	return (
-		<Shell data={data} route={route} go={go} onSignOut={() => void signOut()}>
-			{route === "security" ? (
-				<Security data={data} onChange={setData} />
-			) : route === "sessions" ? (
-				<Sessions data={data} onChange={setData} onSignOut={() => void signOut()} />
-			) : route === "apps" ? (
-				<Apps data={data} onChange={setData} />
-			) : (
-				<Overview data={data} go={go} />
-			)}
-		</Shell>
+		<>
+			{body}
+			<PwaBar />
+		</>
 	);
 }
