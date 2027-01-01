@@ -80,7 +80,11 @@ export async function ensureSchema(db: D1Database): Promise<void> {
 		db.prepare(`CREATE INDEX IF NOT EXISTS idx_oauth_refresh_user ON oauth_refresh(user_id)`),
 		db.prepare(
 			`INSERT OR IGNORE INTO oauth_clients (id, name, redirect_uris, first_party, created_at) VALUES (?, ?, ?, 1, 0)`,
-		).bind("caelune-mail", "Caelune Mail", '["https://mail.caelune.org/auth/callback"]'),
+		).bind(
+			"caelune-mail",
+			"Caelune Mail",
+			'["https://mail.caelune.org/","https://mail.caelune.org/auth/callback"]',
+		),
 		db.prepare(`
 			CREATE TABLE IF NOT EXISTS ip_rate (
 				ip TEXT NOT NULL,
@@ -111,6 +115,10 @@ export async function ensureSchema(db: D1Database): Promise<void> {
 		)
 		.run();
 	await db.prepare("CREATE INDEX IF NOT EXISTS idx_recovery_user ON recovery_codes(user_id)").run();
+	await db
+		.prepare("UPDATE oauth_clients SET redirect_uris = ? WHERE id = ?")
+		.bind('["https://mail.caelune.org/","https://mail.caelune.org/auth/callback"]', "caelune-mail")
+		.run();
 	ready = true;
 }
 
