@@ -2,7 +2,7 @@
 
 Identity for Caelune apps. Issuer: [https://account.caelune.org](https://account.caelune.org).
 
-Public documentation: [https://account.caelune.org/docs](https://account.caelune.org/docs)
+Public documentation: [https://docs.caelune.org/account](https://docs.caelune.org/account)
 
 Free to use. Register an app in the [developer console](https://account.caelune.org/developers). Clients are public PKCE apps. There is no client secret.
 

@@ -262,7 +262,7 @@ export function Login() {
 				)}
 				{error && <p className="err">{error}</p>}
 				<p className="hint">
-					<a href="/docs">Docs</a>
+					<a href="https://docs.caelune.org/account">Docs</a>
 				</p>
 			</div>
 		</div>

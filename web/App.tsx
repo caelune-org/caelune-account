@@ -5,7 +5,6 @@ import { PwaBar } from "./components/PwaBar.tsx";
 import { Apps } from "./pages/Apps.tsx";
 import { Consent } from "./pages/Consent.tsx";
 import { Developers } from "./pages/Developers.tsx";
-import { Docs } from "./pages/Docs.tsx";
 import { Login } from "./pages/Login.tsx";
 import { Overview } from "./pages/Overview.tsx";
 import { Profile } from "./pages/Profile.tsx";
@@ -44,7 +43,7 @@ export function App() {
 				go("overview");
 			}
 			const path = window.location.pathname;
-			if (!next && path !== "/login" && path !== "/docs" && path !== "/docs/") {
+			if (!next && path !== "/login") {
 				const nextPath = `${path}${window.location.search}`;
 				history.replaceState(
 					{},
@@ -70,8 +69,6 @@ export function App() {
 				<div className="boot-orb" />
 			</div>
 		);
-	} else if (route === "docs") {
-		body = <Docs />;
 	} else if (route === "consent") {
 		body = data ? <Consent /> : <Login />;
 	} else if (!data || route === "login") {

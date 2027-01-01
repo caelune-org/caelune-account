@@ -62,6 +62,11 @@ app.use(
 	}),
 );
 
+const DOCS = "https://docs.caelune.org/account";
+
+app.get("/docs", () => Response.redirect(DOCS, 302));
+app.get("/docs/", () => Response.redirect(DOCS, 302));
+
 app.get("/api/health", (c) => c.json({ ok: true }));
 
 app.post("/api/auth/register", (c) => handleRegister(c.req.raw, c.env.DB));

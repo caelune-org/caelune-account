@@ -101,7 +101,7 @@ export function Developers() {
 		<div className="stack">
 			<header className="hero compact hero-row">
 				<h1>开发者</h1>
-				<a className="text-btn" href="/docs">
+				<a className="text-btn" href="https://docs.caelune.org/account">
 					文档
 				</a>
 			</header>
