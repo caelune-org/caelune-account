@@ -32,6 +32,36 @@ function readJson(key, store) {
 	}
 }
 
+function fromUserinfo(data) {
+	return {
+		id: String(data.sub || ""),
+		username: String(data.preferred_username || data.username || ""),
+		name: String(data.name || ""),
+		givenName: String(data.given_name || ""),
+		familyName: String(data.family_name || ""),
+		nickname: String(data.nickname || ""),
+		picture: String(data.picture || ""),
+		bio: String(data.bio || ""),
+		website: String(data.website || ""),
+		email: String(data.email || ""),
+		locale: String(data.locale || ""),
+		zoneinfo: String(data.zoneinfo || ""),
+		birthdate: String(data.birthdate || ""),
+		location: String(data.location || ""),
+		organization: String(data.organization || ""),
+		phone: String(data.phone_number || ""),
+		updatedAt: Number(data.updated_at || 0),
+	};
+}
+
+async function fetchUserinfo(token) {
+	const res = await fetch(ISSUER + "/oauth/userinfo", {
+		headers: { Authorization: "Bearer " + token },
+	});
+	if (!res.ok) return null;
+	return fromUserinfo(await res.json());
+}
+
 export class Caelune {
 	constructor(opts) {
 		const o = typeof opts === "string" ? { clientId: opts } : opts || {};
@@ -68,7 +98,7 @@ export class Caelune {
 		if (session.expiresAt - 60_000 > Date.now()) return session.user;
 		if (session.refreshToken) {
 			const next = await this._refresh(session.refreshToken);
-			if (next) return next.user;
+			if (next) return next;
 		}
 		this._store.removeItem(this._key);
 		return null;
@@ -150,13 +180,20 @@ export class Caelune {
 		}
 	}
 
-	_save(data, ok) {
+	async _save(data, ok) {
 		if (!ok || !data.access_token || !data.sub) throw new Error("登录失败");
+		const user =
+			(await fetchUserinfo(data.access_token).catch(() => null)) || {
+				id: data.sub,
+				username: data.username || "",
+			};
+		if (!user.id) user.id = data.sub;
+		if (!user.username) user.username = data.username || "";
 		const session = {
 			accessToken: data.access_token,
 			refreshToken: data.refresh_token || null,
 			expiresAt: Date.now() + (data.expires_in || 3600) * 1000,
-			user: { id: data.sub, username: data.username || "" },
+			user,
 		};
 		this._store.setItem(this._key, JSON.stringify(session));
 		return session.user;
@@ -212,6 +249,12 @@ export async function verify(input, opts) {
 	);
 	if (!ok) return null;
 	return { id: String(claims.sub || ""), username: String(claims.username || claims.preferred_username || "") };
+}
+
+export async function userinfo(input) {
+	const token = bearer(input);
+	if (!token) return null;
+	return fetchUserinfo(token);
 }
 
 export { ISSUER };

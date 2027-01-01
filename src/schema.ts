@@ -116,6 +116,15 @@ export async function ensureSchema(db: D1Database): Promise<void> {
 		.run();
 	await db.prepare("CREATE INDEX IF NOT EXISTS idx_recovery_user ON recovery_codes(user_id)").run();
 	await db
+		.prepare(
+			`CREATE TABLE IF NOT EXISTS profiles (
+				user_id TEXT PRIMARY KEY,
+				data TEXT NOT NULL,
+				updated_at INTEGER NOT NULL
+			)`,
+		)
+		.run();
+	await db
 		.prepare("UPDATE oauth_clients SET redirect_uris = ? WHERE id = ?")
 		.bind('["https://mail.caelune.org/","https://mail.caelune.org/auth/callback"]', "caelune-mail")
 		.run();

@@ -14,7 +14,7 @@ export function Overview({
 	return (
 		<div className="stack">
 			<header className="hero">
-				<h1>{data.user.username}</h1>
+				<h1>{data.user.profile?.name || data.user.username}</h1>
 			</header>
 			<div className="metrics">
 				<button className="metric" type="button" onClick={() => go("security")}>

@@ -42,6 +42,7 @@ export const API = {
 	mfaPasskeyBegin: "/api/auth/mfa/passkey/begin",
 	mfaPasskeyFinish: "/api/auth/mfa/passkey/finish",
 	me: "/api/me",
+	profile: "/api/me/profile",
 	password: "/api/me/password",
 	totp: "/api/me/totp",
 	totpConfirm: "/api/me/totp/confirm",
@@ -87,6 +88,24 @@ export type ConnectedApp = {
 	expiresAt: number | null;
 };
 
+export type UserProfile = {
+	name: string;
+	givenName: string;
+	familyName: string;
+	nickname: string;
+	picture: string;
+	bio: string;
+	website: string;
+	email: string;
+	locale: string;
+	zoneinfo: string;
+	birthdate: string;
+	location: string;
+	organization: string;
+	phone: string;
+	updatedAt: number;
+};
+
 export type ConsoleData = {
 	user: {
 		id: string;
@@ -94,6 +113,7 @@ export type ConsoleData = {
 		createdAt: number;
 		hasPassword: boolean;
 		totpEnabled: boolean;
+		profile: UserProfile;
 	};
 	currentSessionId: string;
 	passkeys: Passkey[];

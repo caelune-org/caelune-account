@@ -26,6 +26,7 @@ export const ERRORS = {
 	account_not_found: { status: 404, message: "账号不存在" },
 	session_not_found: { status: 404, message: "会话不存在" },
 	name_invalid: { status: 400, message: "名称无效" },
+	profile_invalid: { status: 400, message: "资料无效" },
 	redirect_invalid: { status: 400, message: "回调地址无效" },
 	client_limit: { status: 400, message: "应用数量已达上限" },
 	client_not_found: { status: 404, message: "应用不存在" },

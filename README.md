@@ -4,7 +4,7 @@ Unified Caelune identity at [account.caelune.org](https://account.caelune.org).
 
 Sign-in is username and password. Passkeys and TOTP are optional second factors. TOTP uses a standard `otpauth://totp/` URI so Caelune Auth (or any authenticator) can import it.
 
-Other apps sign in through the SDK or OAuth 2.0 (authorization code + PKCE). First-party apps may also use the `caelune_sid` cookie on `caelune.org`. Console: overview, security, sessions, apps, developers. Login at `/login`. PWA at `/manifest.webmanifest` and `/sw.js`.
+Other apps sign in through the SDK or OAuth 2.0 (authorization code + PKCE). First-party apps may also use the `caelune_sid` cookie on `caelune.org`. Console: overview, profile, security, sessions, apps, developers. Login at `/login`. PWA at `/manifest.webmanifest` and `/sw.js`.
 
 ## Account API
 
@@ -26,6 +26,7 @@ Login / register succeed as `{ "status": "authenticated", "user": { "id", "usern
 | POST | `/api/auth/mfa/totp` · `/recovery` | MFA ticket |
 | POST | `/api/auth/mfa/passkey/begin` · `/finish` | MFA ticket |
 | GET | `/api/me` | session snapshot |
+| PATCH | `/api/me/profile` | name givenName familyName nickname picture bio website email locale zoneinfo birthdate location organization phone |
 | PATCH | `/api/me/password` | `{ current, next }` |
 | POST | `/api/me/totp` | begin |
 | POST | `/api/me/totp/confirm` | `{ code }` |
@@ -48,9 +49,11 @@ const user = await new Caelune("app_…").signIn()
 ```
 
 ```js
-import { verify } from "https://account.caelune.org/sdk.js"
-const user = await verify(request)
+import { userinfo } from "https://account.caelune.org/sdk.js"
+const user = await userinfo(request)
 ```
+
+Userinfo (`GET`/`POST` `/oauth/userinfo`, Bearer access token) returns `sub`, `preferred_username`, and filled profile claims (`name`, `given_name`, `family_name`, `nickname`, `picture`, `bio`, `website`, `email`, `locale`, `zoneinfo`, `birthdate`, `location`, `organization`, `phone_number`, `updated_at`).
 
 Register the page URL as the redirect. Developer console: `/developers`.
 

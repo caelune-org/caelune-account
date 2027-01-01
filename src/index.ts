@@ -22,6 +22,7 @@ import {
 	handleRevokeApp,
 	handleRevokeOtherSessions,
 } from "./console.ts";
+import { handlePatchProfile } from "./profile.ts";
 import { handleTotpBegin, handleTotpConfirm, handleTotpDisable } from "./totp-enroll.ts";
 import {
 	handleAddBegin,
@@ -80,6 +81,7 @@ app.post("/api/auth/mfa/passkey/begin", (c) => handleMfaPasskeyBegin(c.req.raw, 
 app.post("/api/auth/mfa/passkey/finish", (c) => handleMfaPasskeyFinish(c.req.raw, c.env.DB));
 
 app.get("/api/me", (c) => handleConsole(c.req.raw, c.env.DB));
+app.patch("/api/me/profile", (c) => handlePatchProfile(c.req.raw, c.env.DB));
 app.patch("/api/me/password", (c) => handleChangePassword(c.req.raw, c.env.DB));
 app.post("/api/me/totp", (c) => handleTotpBegin(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
 app.post("/api/me/totp/confirm", (c) => handleTotpConfirm(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));

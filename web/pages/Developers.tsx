@@ -6,9 +6,9 @@ type Client = { id: string; name: string; redirectUris: string[]; createdAt: num
 
 function snippet(id: string, kind: "web" | "server") {
 	if (kind === "server") {
-		return `import { verify } from "https://account.caelune.org/sdk.js"
+		return `import { userinfo } from "https://account.caelune.org/sdk.js"
 
-const user = await verify(request)`;
+const user = await userinfo(request)`;
 	}
 	return `import { Caelune } from "https://account.caelune.org/sdk.js"
 

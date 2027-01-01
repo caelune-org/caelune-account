@@ -1,4 +1,5 @@
 import { fail, ok, readJson } from "./http.ts";
+import { loadProfile, toUserinfo } from "./profile.ts";
 import { signAccessToken, signIdToken, type JwtKeys } from "./jwt.ts";
 import { userFromRequest, type UserRow } from "./session.ts";
 import {
@@ -339,7 +340,7 @@ export async function handleUserinfo(req: Request, db: D1Database, keys: JwtKeys
 		enc.encode(`${parts[0]}.${parts[1]}`),
 	);
 	if (!ok) return json({ error: "invalid_token" }, 401);
-	let claims: { sub?: string; exp?: number; username?: string; preferred_username?: string };
+	let claims: { sub?: string; exp?: number; username?: string; preferred_username?: string; scope?: string };
 	try {
 		claims = JSON.parse(new TextDecoder().decode(fromB64url(parts[1]))) as typeof claims;
 	} catch {
@@ -350,12 +351,8 @@ export async function handleUserinfo(req: Request, db: D1Database, keys: JwtKeys
 	}
 	const user = await db.prepare("SELECT id, username FROM users WHERE id = ?").bind(claims.sub).first<UserRow>();
 	if (!user) return json({ error: "invalid_token" }, 401);
-	return json({
-		sub: user.id,
-		preferred_username: user.username,
-		username: user.username,
-		name: user.username,
-	});
+	const profile = await loadProfile(db, user.id);
+	return json(toUserinfo(user, profile, claims.scope ?? "openid profile"));
 }
 
 export function discovery(): Record<string, unknown> {
@@ -370,6 +367,26 @@ export function discovery(): Record<string, unknown> {
 		grant_types_supported: ["authorization_code", "refresh_token"],
 		code_challenge_methods_supported: ["S256"],
 		scopes_supported: ["openid", "profile"],
+		claims_supported: [
+			"sub",
+			"preferred_username",
+			"username",
+			"name",
+			"given_name",
+			"family_name",
+			"nickname",
+			"picture",
+			"bio",
+			"website",
+			"email",
+			"locale",
+			"zoneinfo",
+			"birthdate",
+			"location",
+			"organization",
+			"phone_number",
+			"updated_at",
+		],
 		token_endpoint_auth_methods_supported: ["none"],
 		subject_types_supported: ["public"],
 		id_token_signing_alg_values_supported: ["ES256"],

@@ -1,4 +1,5 @@
 import { fail, ok, readJson } from "./http.ts";
+import { parseProfile } from "./profile.ts";
 import { authFromRequest } from "./session.ts";
 import { clearCookieHeader } from "./util.ts";
 
@@ -36,7 +37,7 @@ export async function handleConsole(req: Request, db: D1Database): Promise<Respo
 	const auth = await authFromRequest(db, req);
 	if (!auth) return fail("unauthenticated");
 	const now = Date.now();
-	const [profile, passkeys, sessions, clients, grants] = await Promise.all([
+	const [profile, passkeys, sessions, clients, grants, profileRow] = await Promise.all([
 		db
 			.prepare("SELECT id, username, created_at, password_hash, totp_enabled FROM users WHERE id = ?")
 			.bind(auth.user.id)
@@ -73,6 +74,7 @@ export async function handleConsole(req: Request, db: D1Database): Promise<Respo
 			)
 			.bind(auth.user.id, now)
 			.all<GrantRow>(),
+		db.prepare("SELECT data FROM profiles WHERE user_id = ?").bind(auth.user.id).first<{ data: string }>(),
 	]);
 	if (!profile) return fail("account_not_found");
 	const grantByClient = new Map(grants.results.map((g) => [g.client_id, g]));
@@ -90,6 +92,7 @@ export async function handleConsole(req: Request, db: D1Database): Promise<Respo
 			createdAt: profile.created_at,
 			hasPassword: Boolean(profile.password_hash),
 			totpEnabled: profile.totp_enabled === 1,
+			profile: parseProfile(profileRow?.data),
 		},
 		currentSessionId: auth.sessionId,
 		passkeys: passkeys.results.map((p) => ({

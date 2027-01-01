@@ -7,6 +7,7 @@ import { Consent } from "./pages/Consent.tsx";
 import { Developers } from "./pages/Developers.tsx";
 import { Login } from "./pages/Login.tsx";
 import { Overview } from "./pages/Overview.tsx";
+import { Profile } from "./pages/Profile.tsx";
 import { Security } from "./pages/Security.tsx";
 import { Sessions } from "./pages/Sessions.tsx";
 import { Shell } from "./shell/Shell.tsx";
@@ -74,7 +75,9 @@ export function App() {
 	} else {
 		body = (
 			<Shell data={data} route={route} go={go} onSignOut={() => void signOut()}>
-				{route === "security" ? (
+				{route === "profile" ? (
+					<Profile data={data} onChange={setData} />
+				) : route === "security" ? (
 					<Security data={data} onChange={setData} />
 				) : route === "sessions" ? (
 					<Sessions data={data} onChange={setData} onSignOut={() => void signOut()} />
