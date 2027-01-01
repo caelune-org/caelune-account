@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#1a1915">
+  <defs>
+    <mask id="c">
+      <rect width="24" height="24" fill="white"/>
+      <circle cx="15.6" cy="8.2" r="6.6" fill="black"/>
+    </mask>
+  </defs>
+  <circle cx="12" cy="12" r="9.2" mask="url(#c)"/>
+</svg>
