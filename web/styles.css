@@ -473,6 +473,81 @@ input:focus {
 	padding-bottom: 6px;
 }
 
+.crop-layer {
+	position: fixed;
+	inset: 0;
+	z-index: 40;
+	display: grid;
+	grid-template-rows: 1fr auto;
+	background: rgba(26, 25, 21, 0.72);
+}
+
+.crop-stage {
+	position: relative;
+	min-height: 220px;
+}
+
+.crop-canvas {
+	border-radius: 0;
+}
+
+.crop-box {
+	border: 0;
+	color: rgba(255, 252, 246, 0.9);
+	box-shadow: 0 0 0 9999px rgba(26, 25, 21, 0.5);
+}
+
+.crop-bar {
+	background: var(--card);
+	border-radius: 22px 22px 0 0;
+	padding: 16px 18px calc(16px + env(safe-area-inset-bottom));
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.crop-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.chip {
+	height: 34px;
+	padding: 0 12px;
+	border-radius: 999px;
+	background: var(--fill);
+	color: var(--muted);
+	font-size: 13px;
+}
+
+.chip.on {
+	background: var(--ink);
+	color: var(--card);
+}
+
+.crop-zoom {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	color: var(--muted);
+	font-size: 13px;
+}
+
+.crop-zoom input {
+	flex: 1;
+	height: 28px;
+	padding: 0;
+	background: transparent;
+	accent-color: var(--ink);
+}
+
+.crop-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
 .who-name {
 	margin: 0;
 	font-size: 14px;

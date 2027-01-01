@@ -1,5 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { ImageEdit } from "../components/ImageEdit.tsx";
 import { API, api, type ConsoleData, type UserProfile } from "../lib/api.ts";
 
 const FIELDS: { key: keyof UserProfile; label: string; kind?: "textarea" | "date" | "url" | "email" }[] = [
@@ -33,6 +34,7 @@ export function Profile({
 	const [saved, setSaved] = useState(false);
 	const pictureRef = useRef<HTMLInputElement>(null);
 	const coverRef = useRef<HTMLInputElement>(null);
+	const [edit, setEdit] = useState<{ kind: "picture" | "background"; file: File } | null>(null);
 
 	const apply = (profile: UserProfile) => {
 		onChange({ ...data, user: { ...data.user, profile } });
@@ -57,10 +59,14 @@ export function Profile({
 		}
 	};
 
-	const upload = async (kind: "picture" | "background", file: File | undefined) => {
+	const pick = (kind: "picture" | "background", file: File | undefined) => {
 		if (!file) return;
 		setError("");
 		setSaved(false);
+		setEdit({ kind, file });
+	};
+
+	const upload = async (kind: "picture" | "background", file: File) => {
 		setBusy(true);
 		try {
 			const body = new FormData();
@@ -70,8 +76,9 @@ export function Profile({
 				body,
 			});
 			apply(done.profile);
+			setEdit(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "保存失败");
+			throw err instanceof Error ? err : new Error("保存失败");
 		} finally {
 			setBusy(false);
 		}
@@ -122,7 +129,7 @@ export function Profile({
 						accept={ACCEPT}
 						hidden
 						onChange={(e) => {
-							void upload("background", e.target.files?.[0]);
+							pick("background", e.target.files?.[0]);
 							e.target.value = "";
 						}}
 					/>
@@ -153,7 +160,7 @@ export function Profile({
 									移除
 								</button>
 							) : null}
-							<p className="row-sub">头像 2 MB 背景 4 MB</p>
+							<p className="row-sub">裁剪后上传</p>
 						</div>
 						<input
 							ref={pictureRef}
@@ -161,7 +168,7 @@ export function Profile({
 							accept={ACCEPT}
 							hidden
 							onChange={(e) => {
-								void upload("picture", e.target.files?.[0]);
+								pick("picture", e.target.files?.[0]);
 								e.target.value = "";
 							}}
 						/>
@@ -193,6 +200,14 @@ export function Profile({
 					{saved ? <p className="row-sub">已保存</p> : null}
 				</form>
 			</section>
+			{edit ? (
+				<ImageEdit
+					kind={edit.kind}
+					file={edit.file}
+					onCancel={() => setEdit(null)}
+					onDone={(file) => upload(edit.kind, file)}
+				/>
+			) : null}
 		</div>
 	);
 }

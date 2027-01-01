@@ -29,6 +29,8 @@ Login / register succeed as `{ "status": "authenticated", "user": { "id", "usern
 | PATCH | `/api/me/profile` | name givenName familyName nickname bio website email locale zoneinfo birthdate location organization phone |
 | POST · DELETE | `/api/me/profile/picture` | JPEG PNG WebP GIF 2 MB 32–2048 |
 | POST · DELETE | `/api/me/profile/background` | JPEG PNG WebP GIF 4 MB 32–4096 |
+
+Console crops and compresses images in the browser before upload (avatar 1024px / cover 1920px, WebP then JPEG).
 | PATCH | `/api/me/password` | `{ current, next }` |
 | POST | `/api/me/totp` | begin |
 | POST | `/api/me/totp/confirm` | `{ code }` |
