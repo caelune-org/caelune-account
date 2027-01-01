@@ -136,7 +136,112 @@ h1 {
 }
 
 .login-card .sub {
-	margin-bottom: 28px;
+	margin-bottom: 22px;
+}
+
+.mode-switch {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 16px;
+}
+
+.mode-switch .tab {
+	flex: 1;
+	height: 36px;
+	border-radius: 10px;
+	background: var(--fill);
+	color: var(--muted);
+}
+
+.mode-switch .tab.on {
+	background: var(--ink);
+	color: var(--card);
+}
+
+.login-alts {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 14px;
+}
+
+.ghost.wide {
+	width: 100%;
+	height: 42px;
+	justify-content: center;
+}
+
+.pad {
+	padding: 8px 12px 14px;
+}
+
+.pad-x {
+	padding: 0 12px;
+}
+
+.pad-bottom {
+	padding-bottom: 10px;
+}
+
+.stack-form {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.lede.tight {
+	margin: 0 0 12px;
+	font-size: 13.5px;
+}
+
+.qr-wrap {
+	width: fit-content;
+	padding: 12px;
+	border-radius: 18px;
+	background: var(--fill);
+	margin-bottom: 12px;
+}
+
+.mono.secret {
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 13px;
+	letter-spacing: 0.08em;
+	margin: 0 0 12px;
+	word-break: break-all;
+}
+
+.totp-setup {
+	display: flex;
+	flex-direction: column;
+}
+
+.recovery {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.code-grid {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+
+.code-grid li {
+	background: var(--fill);
+	border-radius: 10px;
+	padding: 10px 12px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 13px;
+	letter-spacing: 0.04em;
+}
+
+.panel.nested {
+	padding-bottom: 8px;
 }
 
 form {

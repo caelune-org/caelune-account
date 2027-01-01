@@ -8,16 +8,15 @@ import type {
 	AuthenticationResponseJSON,
 	RegistrationResponseJSON,
 } from "@simplewebauthn/server";
-import { authFromRequest, issueSession } from "./session.ts";
+import { consumeMfaTicket, loadMfaUser, peekMfaTicket } from "./auth-password.ts";
+import { authFromRequest, issueSession, sessionResponse } from "./session.ts";
 import type { UserRow } from "./session.ts";
 import {
 	CHALLENGE_TTL_MS,
 	RP_ID,
 	RP_NAME,
-	SESSION_TTL_MS,
 	USERNAME_RE,
 	b64ToU8,
-	cookieHeader,
 	enc,
 	ipAllowed,
 	json,
@@ -40,7 +39,7 @@ interface CredentialRow {
 interface ChallengeRow {
 	id: string;
 	challenge: string;
-	kind: "register" | "login" | "add";
+	kind: "register" | "login" | "add" | "mfa-webauthn";
 	user_id: string | null;
 	username: string | null;
 	expires_at: number;
@@ -52,14 +51,6 @@ async function takeChallenge(db: D1Database, id: string): Promise<ChallengeRow |
 	await db.prepare("DELETE FROM challenges WHERE id = ?").bind(id).run();
 	if (row.expires_at < Date.now()) return null;
 	return row;
-}
-
-function sessionResponse(user: UserRow, token: string, req: Request): Response {
-	return json(
-		{ user },
-		200,
-		{ "Set-Cookie": cookieHeader(token, Math.floor(SESSION_TTL_MS / 1000), req.url) },
-	);
 }
 
 export async function handleBegin(req: Request, db: D1Database): Promise<Response> {
@@ -85,49 +76,114 @@ export async function handleBegin(req: Request, db: D1Database): Promise<Respons
 		.bind(username.toLowerCase())
 		.first<UserRow>();
 
-	if (existing) {
-		const creds = await db
-			.prepare("SELECT id, transports FROM credentials WHERE user_id = ?")
-			.bind(existing.id)
-			.all<{ id: string; transports: string | null }>();
-		if (creds.results.length === 0) {
-			return json({ error: "此账号没有通行密钥" }, 409);
-		}
-		const options = await generateAuthenticationOptions({
-			rpID: RP_ID,
-			allowCredentials: creds.results.map((r) => ({
-				id: r.id,
-				transports: r.transports ? (JSON.parse(r.transports) as string[]) : undefined,
-			})),
-			userVerification: "preferred",
-		});
-		await db
-			.prepare("INSERT INTO challenges (id, challenge, kind, user_id, expires_at) VALUES (?, ?, ?, ?, ?)")
-			.bind(challengeId, options.challenge, "login", existing.id, now + CHALLENGE_TTL_MS)
-			.run();
-		return json({ flow: "login", challengeId, options });
+	if (!existing) return json({ error: "用户名或密码不正确" }, 401);
+	const authRow = await db
+		.prepare("SELECT password_hash FROM users WHERE id = ?")
+		.bind(existing.id)
+		.first<{ password_hash: string | null }>();
+	if (authRow?.password_hash) {
+		return json({ error: "请使用用户名和密码登录" }, 400);
 	}
-
-	const userId = randomId(16);
-	const options = await generateRegistrationOptions({
-		rpName: RP_NAME,
+	const creds = await db
+		.prepare("SELECT id, transports FROM credentials WHERE user_id = ?")
+		.bind(existing.id)
+		.all<{ id: string; transports: string | null }>();
+	if (creds.results.length === 0) {
+		return json({ error: "此账号没有通行密钥" }, 409);
+	}
+	const options = await generateAuthenticationOptions({
 		rpID: RP_ID,
-		userName: username.toLowerCase(),
-		userID: enc.encode(userId),
-		userDisplayName: username,
-		attestationType: "none",
-		authenticatorSelection: {
-			residentKey: "preferred",
-			userVerification: "preferred",
-		},
+		allowCredentials: creds.results.map((r) => ({
+			id: r.id,
+			transports: r.transports ? (JSON.parse(r.transports) as string[]) : undefined,
+		})),
+		userVerification: "preferred",
 	});
 	await db
-		.prepare(
-			"INSERT INTO challenges (id, challenge, kind, user_id, username, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
-		)
-		.bind(challengeId, options.challenge, "register", userId, username, now + CHALLENGE_TTL_MS)
+		.prepare("INSERT INTO challenges (id, challenge, kind, user_id, expires_at) VALUES (?, ?, ?, ?, ?)")
+		.bind(challengeId, options.challenge, "login", existing.id, now + CHALLENGE_TTL_MS)
 		.run();
-	return json({ flow: "register", challengeId, options });
+	return json({ flow: "login", challengeId, options });
+}
+
+export async function handleMfaPasskeyBegin(req: Request, db: D1Database): Promise<Response> {
+	let body: { ticket?: string };
+	try {
+		body = (await req.json()) as { ticket?: string };
+	} catch {
+		return json({ error: "请求格式不正确" }, 400);
+	}
+	const peek = await peekMfaTicket(db, body.ticket ?? "");
+	if (!peek) return json({ error: "验证已过期 请重新登录" }, 400);
+	const creds = await db
+		.prepare("SELECT id, transports FROM credentials WHERE user_id = ?")
+		.bind(peek.userId)
+		.all<{ id: string; transports: string | null }>();
+	if (creds.results.length === 0) return json({ error: "没有可用的通行密钥" }, 400);
+	const options = await generateAuthenticationOptions({
+		rpID: RP_ID,
+		allowCredentials: creds.results.map((r) => ({
+			id: r.id,
+			transports: r.transports ? (JSON.parse(r.transports) as string[]) : undefined,
+		})),
+		userVerification: "required",
+	});
+	const challengeId = randomId(24);
+	await db
+		.prepare("INSERT INTO challenges (id, challenge, kind, user_id, username, expires_at) VALUES (?, ?, ?, ?, ?, ?)")
+		.bind(challengeId, options.challenge, "mfa-webauthn", peek.userId, body.ticket, Date.now() + CHALLENGE_TTL_MS)
+		.run();
+	return json({ challengeId, options });
+}
+
+export async function handleMfaPasskeyFinish(req: Request, db: D1Database): Promise<Response> {
+	let body: { ticket?: string; challengeId?: string; response?: unknown };
+	try {
+		body = (await req.json()) as { ticket?: string; challengeId?: string; response?: unknown };
+	} catch {
+		return json({ error: "请求格式不正确" }, 400);
+	}
+	if (!body.challengeId || !body.response || !body.ticket) {
+		return json({ error: "缺少验证信息" }, 400);
+	}
+	const challenge = await takeChallenge(db, body.challengeId);
+	if (!challenge || challenge.kind !== "mfa-webauthn" || challenge.username !== body.ticket) {
+		return json({ error: "验证已过期 请重试" }, 400);
+	}
+	const user = await loadMfaUser(db, body.ticket);
+	if (!user || user.id !== challenge.user_id) return json({ error: "验证已过期 请重新登录" }, 400);
+	const response = body.response as AuthenticationResponseJSON;
+	const credRow = await db
+		.prepare("SELECT * FROM credentials WHERE id = ? AND user_id = ?")
+		.bind(response.id, user.id)
+		.first<CredentialRow>();
+	if (!credRow) return json({ error: "未知通行密钥" }, 400);
+	const origin = req.headers.get("Origin") || new URL(req.url).origin;
+	let verification;
+	try {
+		verification = await verifyAuthenticationResponse({
+			response,
+			expectedChallenge: challenge.challenge,
+			expectedOrigin: origin,
+			expectedRPID: RP_ID,
+			credential: {
+				id: credRow.id,
+				publicKey: b64ToU8(credRow.public_key) as Uint8Array<ArrayBuffer>,
+				counter: credRow.counter,
+				transports: credRow.transports ? (JSON.parse(credRow.transports) as string[]) : undefined,
+			},
+		});
+	} catch (err) {
+		return json({ error: err instanceof Error ? err.message : "通行密钥验证失败" }, 400);
+	}
+	if (!verification.verified) return json({ error: "通行密钥验证失败" }, 400);
+	await consumeMfaTicket(db, body.ticket);
+	await db
+		.prepare("UPDATE credentials SET counter = ?, last_used_at = ? WHERE id = ?")
+		.bind(verification.authenticationInfo.newCounter, Date.now(), credRow.id)
+		.run();
+	const token = await issueSession(db, user.id, req);
+	return sessionResponse({ id: user.id, username: user.username }, token, req);
 }
 
 export async function handleFinish(req: Request, db: D1Database): Promise<Response> {

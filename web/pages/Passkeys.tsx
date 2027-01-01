@@ -8,9 +8,11 @@ import { relativeTime } from "../lib/time.ts";
 export function Passkeys({
 	data,
 	onChange,
+	embedded = false,
 }: {
 	data: ConsoleData;
 	onChange: (next: ConsoleData) => void;
+	embedded?: boolean;
 }) {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
@@ -70,23 +72,39 @@ export function Passkeys({
 	};
 
 	return (
-		<div className="stack">
-			<header className="hero compact">
-				<div className="hero-row">
-					<div>
-						<p className="kicker">安全</p>
-						<h1>通行密钥</h1>
-						<p className="lede">每把密钥对应一台设备或密码管理器 至少保留一把</p>
-					</div>
-					<button type="button" className="primary" onClick={() => void add()} disabled={busy}>
+		<div className={embedded ? "embed" : "stack"}>
+			{embedded ? (
+				<div className="pad-x pad-bottom">
+					<button type="button" className="ghost" onClick={() => void add()} disabled={busy}>
 						{busy ? <Loader2 size={16} className="spin" /> : <Plus size={16} />}
-						添加
+						添加通行密钥
 					</button>
 				</div>
-			</header>
+			) : (
+				<header className="hero compact">
+					<div className="hero-row">
+						<div>
+							<p className="kicker">安全</p>
+							<h1>通行密钥</h1>
+							<p className="lede">登录时作为第二步验证</p>
+						</div>
+						<button type="button" className="primary" onClick={() => void add()} disabled={busy}>
+							{busy ? <Loader2 size={16} className="spin" /> : <Plus size={16} />}
+							添加
+						</button>
+					</div>
+				</header>
+			)}
 			{error && <p className="err banner">{error}</p>}
-			<section className="panel">
+			<section className={embedded ? "" : "panel"}>
 				<ul className="rows">
+					{data.passkeys.length === 0 && (
+						<li className="row">
+							<div>
+								<p className="row-sub">还没有通行密钥 添加后会在输入密码后要求验证</p>
+							</div>
+						</li>
+					)}
 					{data.passkeys.map((p) => (
 						<li key={p.id} className="row">
 							<span className="row-icon">
@@ -149,7 +167,6 @@ export function Passkeys({
 										className="icon-btn danger"
 										onClick={() => setPendingDelete(p.id)}
 										aria-label="删除"
-										disabled={data.passkeys.length <= 1}
 									>
 										<Trash2 size={15} />
 									</button>
@@ -160,7 +177,7 @@ export function Passkeys({
 				</ul>
 				{pendingDelete && (
 					<div className="confirm">
-						<p>删除后这台设备将无法再用来登录</p>
+						<p>删除后登录时不能再用这把密钥做第二步验证</p>
 						<div>
 							<button type="button" className="danger-fill" onClick={() => void remove(pendingDelete)}>
 								确认删除

@@ -1,4 +1,4 @@
-import { KeyRound, LayoutDashboard, LayoutGrid, LogOut, MonitorSmartphone } from "lucide-react";
+import { LayoutDashboard, LayoutGrid, LogOut, MonitorSmartphone, Shield } from "lucide-react";
 import type { ReactNode } from "react";
 import { Crescent } from "../brand.tsx";
 import type { ConsoleData } from "../lib/api.ts";
@@ -6,7 +6,7 @@ import type { Route } from "../lib/route.ts";
 
 const NAV: { route: Exclude<Route, "login">; label: string; icon: typeof LayoutDashboard }[] = [
 	{ route: "overview", label: "概览", icon: LayoutDashboard },
-	{ route: "keys", label: "通行密钥", icon: KeyRound },
+	{ route: "security", label: "安全", icon: Shield },
 	{ route: "sessions", label: "会话", icon: MonitorSmartphone },
 	{ route: "apps", label: "应用", icon: LayoutGrid },
 ];

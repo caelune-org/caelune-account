@@ -4,7 +4,7 @@ import { useRoute } from "./lib/route.ts";
 import { Apps } from "./pages/Apps.tsx";
 import { Login } from "./pages/Login.tsx";
 import { Overview } from "./pages/Overview.tsx";
-import { Passkeys } from "./pages/Passkeys.tsx";
+import { Security } from "./pages/Security.tsx";
 import { Sessions } from "./pages/Sessions.tsx";
 import { Shell } from "./shell/Shell.tsx";
 
@@ -72,8 +72,8 @@ export function App() {
 
 	return (
 		<Shell data={data} route={route} go={go} onSignOut={() => void signOut()}>
-			{route === "keys" ? (
-				<Passkeys data={data} onChange={setData} />
+			{route === "security" ? (
+				<Security data={data} onChange={setData} />
 			) : route === "sessions" ? (
 				<Sessions data={data} onChange={setData} onSignOut={() => void signOut()} />
 			) : route === "apps" ? (

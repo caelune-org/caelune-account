@@ -19,15 +19,15 @@ export function Overview({
 					{greeting()}
 					<span className="hero-name"> {data.user.username}</span>
 				</h1>
-				<p className="lede">这是你的 Caelune 身份中心 管理通行密钥 会话和已授权应用</p>
+				<p className="lede">这是你的 Caelune 身份中心 管理密码 第二步验证 会话和已授权应用</p>
 			</header>
 			<div className="metrics">
-				<button className="metric" type="button" onClick={() => go("keys")}>
+				<button className="metric" type="button" onClick={() => go("security")}>
 					<span className="metric-icon">
 						<KeyRound size={18} />
 					</span>
-					<strong>{data.passkeys.length}</strong>
-					<span>通行密钥</span>
+					<strong>{data.user.totpEnabled || data.passkeys.length ? "开" : "关"}</strong>
+					<span>第二步验证</span>
 				</button>
 				<button className="metric" type="button" onClick={() => go("sessions")}>
 					<span className="metric-icon">

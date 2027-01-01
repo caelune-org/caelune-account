@@ -1,7 +1,9 @@
 import {
 	COOKIE,
 	SESSION_TTL_MS,
+	cookieHeader,
 	getCookie,
+	json,
 	randomId,
 	sha256hex,
 } from "./util.ts";
@@ -54,4 +56,8 @@ export async function authFromRequest(
 			.run();
 	}
 	return { user: { id: row.id, username: row.username }, sessionId };
+}
+
+export function sessionResponse(user: UserRow, token: string, req: Request): Response {
+	return json({ user }, 200, { "Set-Cookie": cookieHeader(token, Math.floor(SESSION_TTL_MS / 1000), req.url) });
 }

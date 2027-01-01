@@ -48,7 +48,13 @@ export type ConnectedApp = {
 };
 
 export type ConsoleData = {
-	user: { id: string; username: string; createdAt: number };
+	user: {
+		id: string;
+		username: string;
+		createdAt: number;
+		hasPassword: boolean;
+		totpEnabled: boolean;
+	};
 	currentSessionId: string;
 	passkeys: Passkey[];
 	sessions: Session[];
@@ -57,7 +63,7 @@ export type ConsoleData = {
 
 export const APP_META: Record<string, { blurb: string; href: string }> = {
 	"caelune-mail": {
-		blurb: "同一把通行密钥打开邮箱",
+		blurb: "同一份账号打开邮箱",
 		href: "https://mail.caelune.org",
 	},
 };

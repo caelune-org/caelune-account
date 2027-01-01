@@ -35,9 +35,15 @@ export async function handleConsole(req: Request, db: D1Database): Promise<Respo
 	const now = Date.now();
 	const [profile, passkeys, sessions, clients, grants] = await Promise.all([
 		db
-			.prepare("SELECT id, username, created_at FROM users WHERE id = ?")
+			.prepare("SELECT id, username, created_at, password_hash, totp_enabled FROM users WHERE id = ?")
 			.bind(auth.user.id)
-			.first<{ id: string; username: string; created_at: number }>(),
+			.first<{
+				id: string;
+				username: string;
+				created_at: number;
+				password_hash: string | null;
+				totp_enabled: number;
+			}>(),
 		db
 			.prepare(
 				"SELECT id, name, backed_up, created_at, last_used_at FROM credentials WHERE user_id = ? ORDER BY created_at DESC",
@@ -66,6 +72,8 @@ export async function handleConsole(req: Request, db: D1Database): Promise<Respo
 			id: profile.id,
 			username: profile.username,
 			createdAt: profile.created_at,
+			hasPassword: Boolean(profile.password_hash),
+			totpEnabled: profile.totp_enabled === 1,
 		},
 		currentSessionId: auth.sessionId,
 		passkeys: passkeys.results.map((p) => ({
@@ -120,11 +128,6 @@ export async function handleRenamePasskey(req: Request, db: D1Database, id: stri
 export async function handleDeletePasskey(req: Request, db: D1Database, id: string): Promise<Response> {
 	const auth = await authFromRequest(db, req);
 	if (!auth) return json({ error: "未登录" }, 401);
-	const count = await db
-		.prepare("SELECT COUNT(*) AS n FROM credentials WHERE user_id = ?")
-		.bind(auth.user.id)
-		.first<{ n: number }>();
-	if ((count?.n ?? 0) <= 1) return json({ error: "至少保留一把通行密钥" }, 409);
 	const row = await db
 		.prepare("SELECT id FROM credentials WHERE id = ? AND user_id = ?")
 		.bind(id, auth.user.id)

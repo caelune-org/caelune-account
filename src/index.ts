@@ -2,7 +2,9 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { loadKeys } from "./jwt.ts";
 import { discovery, handleAuthorize, handleToken, handleUserinfo } from "./oauth.ts";
-import { userFromRequest } from "./session.ts";
+import { handleChangePassword, handleLogin, handleRegister } from "./auth-password.ts";
+import { handleMfaRecovery, handleMfaTotp } from "./mfa.ts";
+import { userFromRequest, authFromRequest } from "./session.ts";
 import { COOKIE, FIRST_PARTY_ORIGINS, clearCookieHeader, getCookie, json, sha256hex } from "./util.ts";
 import { ensureSchema } from "./schema.ts";
 import {
@@ -13,7 +15,15 @@ import {
 	handleRevokeApp,
 	handleRevokeOtherSessions,
 } from "./console.ts";
-import { handleAddBegin, handleAddFinish, handleBegin, handleFinish } from "./webauthn.ts";
+import { handleTotpBegin, handleTotpConfirm, handleTotpDisable } from "./totp-enroll.ts";
+import {
+	handleAddBegin,
+	handleAddFinish,
+	handleBegin,
+	handleFinish,
+	handleMfaPasskeyBegin,
+	handleMfaPasskeyFinish,
+} from "./webauthn.ts";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -44,8 +54,22 @@ app.get("/api/auth/me", async (c) => {
 	return c.json({ user });
 });
 
+app.post("/api/auth/register", (c) => handleRegister(c.req.raw, c.env.DB));
+app.post("/api/auth/login", (c) => handleLogin(c.req.raw, c.env.DB));
+app.post("/api/auth/mfa/totp", (c) => handleMfaTotp(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
+app.post("/api/auth/mfa/recovery", (c) => handleMfaRecovery(c.req.raw, c.env.DB));
+app.post("/api/auth/mfa/passkey/begin", (c) => handleMfaPasskeyBegin(c.req.raw, c.env.DB));
+app.post("/api/auth/mfa/passkey/finish", (c) => handleMfaPasskeyFinish(c.req.raw, c.env.DB));
 app.post("/api/auth/begin", (c) => handleBegin(c.req.raw, c.env.DB));
 app.post("/api/auth/finish", (c) => handleFinish(c.req.raw, c.env.DB));
+app.post("/api/password", async (c) => {
+	const auth = await authFromRequest(c.env.DB, c.req.raw);
+	if (!auth) return c.json({ error: "未登录" }, 401);
+	return handleChangePassword(c.req.raw, c.env.DB, auth.user.id);
+});
+app.post("/api/totp/begin", (c) => handleTotpBegin(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
+app.post("/api/totp/confirm", (c) => handleTotpConfirm(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
+app.post("/api/totp/disable", (c) => handleTotpDisable(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
 
 app.post("/api/auth/logout", async (c) => {
 	const token = getCookie(c.req.raw, COOKIE);

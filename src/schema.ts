@@ -92,6 +92,23 @@ export async function ensureSchema(db: D1Database): Promise<void> {
 	]);
 	await addColumn(db, "ALTER TABLE sessions ADD COLUMN user_agent TEXT");
 	await addColumn(db, "ALTER TABLE oauth_refresh ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0");
+	await addColumn(db, "ALTER TABLE users ADD COLUMN password_hash TEXT");
+	await addColumn(db, "ALTER TABLE users ADD COLUMN password_salt TEXT");
+	await addColumn(db, "ALTER TABLE users ADD COLUMN password_iters INTEGER");
+	await addColumn(db, "ALTER TABLE users ADD COLUMN totp_secret TEXT");
+	await addColumn(db, "ALTER TABLE users ADD COLUMN totp_pending TEXT");
+	await addColumn(db, "ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0");
+	await db
+		.prepare(
+			`CREATE TABLE IF NOT EXISTS recovery_codes (
+				id TEXT PRIMARY KEY,
+				user_id TEXT NOT NULL,
+				code_hash TEXT NOT NULL,
+				used_at INTEGER
+			)`,
+		)
+		.run();
+	await db.prepare("CREATE INDEX IF NOT EXISTS idx_recovery_user ON recovery_codes(user_id)").run();
 	ready = true;
 }
 
