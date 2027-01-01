@@ -13,6 +13,7 @@ import { handleMfaRecovery, handleMfaTotp } from "./mfa.ts";
 import { COOKIE, FIRST_PARTY_ORIGINS, clearCookieHeader, getCookie, sha256hex } from "./util.ts";
 import { fail, ok } from "./http.ts";
 import { ensureSchema } from "./schema.ts";
+import { SDK_DTS, SDK_JS } from "./sdk-static.ts";
 import {
 	handleConsole,
 	handleDeletePasskey,
@@ -97,22 +98,24 @@ app.delete("/api/me/clients/:id", (c) => handleDeleteClient(c.req.raw, c.env.DB,
 app.get("/api/oauth/client/:id", (c) => handleClientLookup(c.req.raw, c.env.DB, c.req.param("id")));
 app.post("/api/oauth/consent", (c) => handleConsent(c.req.raw, c.env.DB));
 
-app.get("/sdk.js", async (c) => {
-	const res = await c.env.ASSETS.fetch(new Request(new URL("/sdk/index.js", c.req.url)));
-	const headers = new Headers(res.headers);
-	headers.set("Access-Control-Allow-Origin", "*");
-	headers.set("Cache-Control", "public, max-age=300");
-	headers.set("Content-Type", "text/javascript; charset=utf-8");
-	return new Response(res.body, { status: res.status, headers });
-});
-app.get("/sdk.d.ts", async (c) => {
-	const res = await c.env.ASSETS.fetch(new Request(new URL("/sdk/index.d.ts", c.req.url)));
-	const headers = new Headers(res.headers);
-	headers.set("Access-Control-Allow-Origin", "*");
-	headers.set("Cache-Control", "public, max-age=300");
-	headers.set("Content-Type", "text/plain; charset=utf-8");
-	return new Response(res.body, { status: res.status, headers });
-});
+app.get("/sdk.js", () =>
+	new Response(SDK_JS, {
+		headers: {
+			"Access-Control-Allow-Origin": "*",
+			"Cache-Control": "public, max-age=300",
+			"Content-Type": "text/javascript; charset=utf-8",
+		},
+	}),
+);
+app.get("/sdk.d.ts", () =>
+	new Response(SDK_DTS, {
+		headers: {
+			"Access-Control-Allow-Origin": "*",
+			"Cache-Control": "public, max-age=300",
+			"Content-Type": "text/plain; charset=utf-8",
+		},
+	}),
+);
 
 app.get("/.well-known/openid-configuration", (c) => c.json(discovery()));
 app.get("/oauth/jwks", async (c) => {
