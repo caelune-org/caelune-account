@@ -1,6 +1,6 @@
 import { ExternalLink, KeyRound, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { api, type ConsoleData } from "../lib/api.ts";
+import { API, api, type ConsoleData } from "../lib/api.ts";
 import { QrCode } from "../lib/qr.tsx";
 import { Passkeys } from "./Passkeys.tsx";
 
@@ -29,8 +29,8 @@ export function Security({
 		setPwMsg("");
 		setPwBusy(true);
 		try {
-			await api("/api/password", {
-				method: "POST",
+			await api(API.password, {
+				method: "PATCH",
 				body: JSON.stringify({ current: pwCurrent, next: pwNext }),
 			});
 			onChange({ ...data, user: { ...data.user, hasPassword: true } });
@@ -47,7 +47,7 @@ export function Security({
 	const startTotp = async () => {
 		setError("");
 		try {
-			const next = await api<PendingTotp>("/api/totp/begin", { method: "POST" });
+			const next = await api<PendingTotp>(API.totp, { method: "POST" });
 			setPending(next);
 			setRecovery(null);
 			setCode("");
@@ -59,7 +59,7 @@ export function Security({
 	const confirmTotp = async () => {
 		setError("");
 		try {
-			const done = await api<{ recoveryCodes: string[] }>("/api/totp/confirm", {
+			const done = await api<{ recoveryCodes: string[] }>(API.totpConfirm, {
 				method: "POST",
 				body: JSON.stringify({ code }),
 			});
@@ -75,8 +75,8 @@ export function Security({
 	const disableTotp = async () => {
 		setError("");
 		try {
-			await api("/api/totp/disable", {
-				method: "POST",
+			await api(API.totp, {
+				method: "DELETE",
 				body: JSON.stringify({ password: disablePw }),
 			});
 			onChange({ ...data, user: { ...data.user, totpEnabled: false } });

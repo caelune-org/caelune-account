@@ -3,21 +3,18 @@ import { timingEqual } from "./password.ts";
 import { openSecret } from "./secret-box.ts";
 import { issueSession, sessionResponse } from "./session.ts";
 import { totpMatches } from "./totp.ts";
-import { json, sha256hex } from "./util.ts";
+import { fail, readJson } from "./http.ts";
+import { sha256hex } from "./util.ts";
 
 export async function handleMfaTotp(req: Request, db: D1Database, vaultKey: string): Promise<Response> {
-	let body: { ticket?: string; code?: string };
-	try {
-		body = (await req.json()) as { ticket?: string; code?: string };
-	} catch {
-		return json({ error: "请求无效" }, 400);
-	}
+	const body = await readJson<{ ticket?: string; code?: string }>(req);
+	if (!body) return fail("invalid_request");
 	const user = await loadMfaUser(db, body.ticket ?? "");
-	if (!user) return json({ error: "登录已过期" }, 400);
-	if (user.totp_enabled !== 1 || !user.totp_secret) return json({ error: "未启用动态口令" }, 400);
+	if (!user) return fail("mfa_expired");
+	if (user.totp_enabled !== 1 || !user.totp_secret) return fail("totp_not_enabled");
 	const secret = await openSecret(vaultKey, user.totp_secret);
 	if (!secret || !(await totpMatches(secret, body.code ?? ""))) {
-		return json({ error: "动态口令错误" }, 401);
+		return fail("totp_invalid");
 	}
 	await consumeMfaTicket(db, body.ticket ?? "");
 	const token = await issueSession(db, user.id, req);
@@ -25,14 +22,10 @@ export async function handleMfaTotp(req: Request, db: D1Database, vaultKey: stri
 }
 
 export async function handleMfaRecovery(req: Request, db: D1Database): Promise<Response> {
-	let body: { ticket?: string; code?: string };
-	try {
-		body = (await req.json()) as { ticket?: string; code?: string };
-	} catch {
-		return json({ error: "请求无效" }, 400);
-	}
+	const body = await readJson<{ ticket?: string; code?: string }>(req);
+	if (!body) return fail("invalid_request");
 	const user = await loadMfaUser(db, body.ticket ?? "");
-	if (!user) return json({ error: "登录已过期" }, 400);
+	if (!user) return fail("mfa_expired");
 	const normalized = (body.code ?? "").trim().toLowerCase().replace(/\s/g, "");
 	const rows = await db
 		.prepare("SELECT id, code_hash FROM recovery_codes WHERE user_id = ? AND used_at IS NULL")
@@ -40,7 +33,7 @@ export async function handleMfaRecovery(req: Request, db: D1Database): Promise<R
 		.all<{ id: string; code_hash: string }>();
 	const digest = await sha256hex(normalized);
 	const match = rows.results.find((r) => timingEqual(r.code_hash, digest));
-	if (!match) return json({ error: "恢复码错误" }, 401);
+	if (!match) return fail("recovery_invalid");
 	await consumeMfaTicket(db, body.ticket ?? "");
 	await db.prepare("UPDATE recovery_codes SET used_at = ? WHERE id = ?").bind(Date.now(), match.id).run();
 	const token = await issueSession(db, user.id, req);

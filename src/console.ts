@@ -1,5 +1,6 @@
+import { fail, ok, readJson } from "./http.ts";
 import { authFromRequest } from "./session.ts";
-import { clearCookieHeader, json } from "./util.ts";
+import { clearCookieHeader } from "./util.ts";
 
 interface PasskeyRow {
 	id: string;
@@ -31,7 +32,7 @@ interface GrantRow {
 
 export async function handleConsole(req: Request, db: D1Database): Promise<Response> {
 	const auth = await authFromRequest(db, req);
-	if (!auth) return json({ error: "未登录" }, 401);
+	if (!auth) return fail("unauthenticated");
 	const now = Date.now();
 	const [profile, passkeys, sessions, clients, grants] = await Promise.all([
 		db
@@ -65,9 +66,9 @@ export async function handleConsole(req: Request, db: D1Database): Promise<Respo
 			.bind(auth.user.id, now)
 			.all<GrantRow>(),
 	]);
-	if (!profile) return json({ error: "账号不存在" }, 400);
+	if (!profile) return fail("account_not_found");
 	const grantByClient = new Map(grants.results.map((g) => [g.client_id, g]));
-	return json({
+	return ok({
 		user: {
 			id: profile.id,
 			username: profile.username,
@@ -107,69 +108,65 @@ export async function handleConsole(req: Request, db: D1Database): Promise<Respo
 
 export async function handleRenamePasskey(req: Request, db: D1Database, id: string): Promise<Response> {
 	const auth = await authFromRequest(db, req);
-	if (!auth) return json({ error: "未登录" }, 401);
-	let body: { name?: string };
-	try {
-		body = (await req.json()) as { name?: string };
-	} catch {
-		return json({ error: "请求无效" }, 400);
-	}
+	if (!auth) return fail("unauthenticated");
+	const body = await readJson<{ name?: string }>(req);
+	if (!body) return fail("invalid_request");
 	const name = (body.name ?? "").trim();
-	if (name.length < 1 || name.length > 40) return json({ error: "名称无效" }, 400);
+	if (name.length < 1 || name.length > 40) return fail("name_invalid");
 	const row = await db
 		.prepare("SELECT id FROM credentials WHERE id = ? AND user_id = ?")
 		.bind(id, auth.user.id)
 		.first();
-	if (!row) return json({ error: "通行密钥无效" }, 404);
+	if (!row) return fail("passkey_invalid");
 	await db.prepare("UPDATE credentials SET name = ? WHERE id = ?").bind(name, id).run();
-	return json({ ok: true, name });
+	return ok({ passkey: { id, name } });
 }
 
 export async function handleDeletePasskey(req: Request, db: D1Database, id: string): Promise<Response> {
 	const auth = await authFromRequest(db, req);
-	if (!auth) return json({ error: "未登录" }, 401);
+	if (!auth) return fail("unauthenticated");
 	const row = await db
 		.prepare("SELECT id FROM credentials WHERE id = ? AND user_id = ?")
 		.bind(id, auth.user.id)
 		.first();
-	if (!row) return json({ error: "通行密钥无效" }, 404);
+	if (!row) return fail("passkey_invalid");
 	await db.prepare("DELETE FROM credentials WHERE id = ?").bind(id).run();
-	return json({ ok: true });
+	return ok({ ok: true });
 }
 
 export async function handleDeleteSession(req: Request, db: D1Database, id: string): Promise<Response> {
 	const auth = await authFromRequest(db, req);
-	if (!auth) return json({ error: "未登录" }, 401);
+	if (!auth) return fail("unauthenticated");
 	const row = await db
 		.prepare("SELECT id FROM sessions WHERE id = ? AND user_id = ?")
 		.bind(id, auth.user.id)
 		.first();
-	if (!row) return json({ error: "会话不存在" }, 404);
+	if (!row) return fail("session_not_found");
 	await db.prepare("DELETE FROM sessions WHERE id = ?").bind(id).run();
 	if (id === auth.sessionId) {
-		return json({ ok: true, signedOut: true }, 200, { "Set-Cookie": clearCookieHeader(req.url) });
+		return ok({ signedOut: true }, 200, { "Set-Cookie": clearCookieHeader(req.url) });
 	}
-	return json({ ok: true, signedOut: false });
+	return ok({ signedOut: false });
 }
 
 export async function handleRevokeOtherSessions(req: Request, db: D1Database): Promise<Response> {
 	const auth = await authFromRequest(db, req);
-	if (!auth) return json({ error: "未登录" }, 401);
+	if (!auth) return fail("unauthenticated");
 	await db
 		.prepare("DELETE FROM sessions WHERE user_id = ? AND id != ?")
 		.bind(auth.user.id, auth.sessionId)
 		.run();
-	return json({ ok: true });
+	return ok({ ok: true });
 }
 
 export async function handleRevokeApp(req: Request, db: D1Database, clientId: string): Promise<Response> {
 	const auth = await authFromRequest(db, req);
-	if (!auth) return json({ error: "未登录" }, 401);
+	if (!auth) return fail("unauthenticated");
 	await db
 		.prepare("DELETE FROM oauth_refresh WHERE user_id = ? AND client_id = ?")
 		.bind(auth.user.id, clientId)
 		.run();
-	return json({ ok: true });
+	return ok({ ok: true });
 }
 
 function deviceFromUa(ua: string | null): string {

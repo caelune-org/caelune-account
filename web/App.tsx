@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type ConsoleData } from "./lib/api.ts";
+import { API, api, type ConsoleData } from "./lib/api.ts";
 import { useRoute } from "./lib/route.ts";
 import { PwaBar } from "./components/PwaBar.tsx";
 import { Apps } from "./pages/Apps.tsx";
@@ -16,7 +16,7 @@ export function App() {
 
 	const load = useCallback(async () => {
 		try {
-			const next = await api<ConsoleData>("/api/console");
+			const next = await api<ConsoleData>(API.me);
 			setData(next);
 			return next;
 		} catch {
@@ -52,7 +52,7 @@ export function App() {
 	}, []);
 
 	const signOut = async () => {
-		await api("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+		await api(API.logout, { method: "POST" }).catch(() => undefined);
 		setData(null);
 		history.replaceState({}, "", "/login");
 		go("login");

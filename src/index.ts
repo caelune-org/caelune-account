@@ -4,8 +4,8 @@ import { loadKeys } from "./jwt.ts";
 import { discovery, handleAuthorize, handleToken, handleUserinfo } from "./oauth.ts";
 import { handleChangePassword, handleLogin, handleRegister } from "./auth-password.ts";
 import { handleMfaRecovery, handleMfaTotp } from "./mfa.ts";
-import { userFromRequest, authFromRequest } from "./session.ts";
-import { COOKIE, FIRST_PARTY_ORIGINS, clearCookieHeader, getCookie, json, sha256hex } from "./util.ts";
+import { COOKIE, FIRST_PARTY_ORIGINS, clearCookieHeader, getCookie, sha256hex } from "./util.ts";
+import { fail, ok } from "./http.ts";
 import { ensureSchema } from "./schema.ts";
 import {
 	handleConsole,
@@ -49,28 +49,8 @@ app.use(
 
 app.get("/api/health", (c) => c.json({ ok: true }));
 
-app.get("/api/auth/me", async (c) => {
-	const user = await userFromRequest(c.env.DB, c.req.raw);
-	return c.json({ user });
-});
-
 app.post("/api/auth/register", (c) => handleRegister(c.req.raw, c.env.DB));
 app.post("/api/auth/login", (c) => handleLogin(c.req.raw, c.env.DB));
-app.post("/api/auth/mfa/totp", (c) => handleMfaTotp(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
-app.post("/api/auth/mfa/recovery", (c) => handleMfaRecovery(c.req.raw, c.env.DB));
-app.post("/api/auth/mfa/passkey/begin", (c) => handleMfaPasskeyBegin(c.req.raw, c.env.DB));
-app.post("/api/auth/mfa/passkey/finish", (c) => handleMfaPasskeyFinish(c.req.raw, c.env.DB));
-app.post("/api/auth/begin", (c) => handleBegin(c.req.raw, c.env.DB));
-app.post("/api/auth/finish", (c) => handleFinish(c.req.raw, c.env.DB));
-app.post("/api/password", async (c) => {
-	const auth = await authFromRequest(c.env.DB, c.req.raw);
-	if (!auth) return c.json({ error: "未登录" }, 401);
-	return handleChangePassword(c.req.raw, c.env.DB, auth.user.id);
-});
-app.post("/api/totp/begin", (c) => handleTotpBegin(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
-app.post("/api/totp/confirm", (c) => handleTotpConfirm(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
-app.post("/api/totp/disable", (c) => handleTotpDisable(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
-
 app.post("/api/auth/logout", async (c) => {
 	const token = getCookie(c.req.raw, COOKIE);
 	if (token) {
@@ -78,17 +58,27 @@ app.post("/api/auth/logout", async (c) => {
 			.bind(await sha256hex(token))
 			.run();
 	}
-	return json({ ok: true }, 200, { "Set-Cookie": clearCookieHeader(c.req.url) });
+	return ok({ ok: true }, 200, { "Set-Cookie": clearCookieHeader(c.req.url) });
 });
+app.post("/api/auth/passkey/begin", (c) => handleBegin(c.req.raw, c.env.DB));
+app.post("/api/auth/passkey/finish", (c) => handleFinish(c.req.raw, c.env.DB));
+app.post("/api/auth/mfa/totp", (c) => handleMfaTotp(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
+app.post("/api/auth/mfa/recovery", (c) => handleMfaRecovery(c.req.raw, c.env.DB));
+app.post("/api/auth/mfa/passkey/begin", (c) => handleMfaPasskeyBegin(c.req.raw, c.env.DB));
+app.post("/api/auth/mfa/passkey/finish", (c) => handleMfaPasskeyFinish(c.req.raw, c.env.DB));
 
-app.get("/api/console", (c) => handleConsole(c.req.raw, c.env.DB));
-app.post("/api/passkeys/begin", (c) => handleAddBegin(c.req.raw, c.env.DB));
-app.post("/api/passkeys/finish", (c) => handleAddFinish(c.req.raw, c.env.DB));
-app.patch("/api/passkeys/:id", (c) => handleRenamePasskey(c.req.raw, c.env.DB, c.req.param("id")));
-app.delete("/api/passkeys/:id", (c) => handleDeletePasskey(c.req.raw, c.env.DB, c.req.param("id")));
-app.delete("/api/sessions/:id", (c) => handleDeleteSession(c.req.raw, c.env.DB, c.req.param("id")));
-app.post("/api/sessions/revoke-others", (c) => handleRevokeOtherSessions(c.req.raw, c.env.DB));
-app.delete("/api/apps/:id", (c) => handleRevokeApp(c.req.raw, c.env.DB, c.req.param("id")));
+app.get("/api/me", (c) => handleConsole(c.req.raw, c.env.DB));
+app.patch("/api/me/password", (c) => handleChangePassword(c.req.raw, c.env.DB));
+app.post("/api/me/totp", (c) => handleTotpBegin(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
+app.post("/api/me/totp/confirm", (c) => handleTotpConfirm(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
+app.delete("/api/me/totp", (c) => handleTotpDisable(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
+app.post("/api/me/passkeys/begin", (c) => handleAddBegin(c.req.raw, c.env.DB));
+app.post("/api/me/passkeys/finish", (c) => handleAddFinish(c.req.raw, c.env.DB));
+app.patch("/api/me/passkeys/:id", (c) => handleRenamePasskey(c.req.raw, c.env.DB, c.req.param("id")));
+app.delete("/api/me/passkeys/:id", (c) => handleDeletePasskey(c.req.raw, c.env.DB, c.req.param("id")));
+app.delete("/api/me/sessions/:id", (c) => handleDeleteSession(c.req.raw, c.env.DB, c.req.param("id")));
+app.post("/api/me/sessions/revoke-others", (c) => handleRevokeOtherSessions(c.req.raw, c.env.DB));
+app.delete("/api/me/apps/:id", (c) => handleRevokeApp(c.req.raw, c.env.DB, c.req.param("id")));
 
 app.get("/.well-known/openid-configuration", (c) => c.json(discovery()));
 app.get("/oauth/jwks", async (c) => {
@@ -124,6 +114,11 @@ app.post("/oauth/revoke", async (c) => {
 			.run();
 	}
 	return c.json({ ok: true });
+});
+
+app.notFound((c) => {
+	if (c.req.path.startsWith("/api/")) return fail("not_found");
+	return c.body(null, 404);
 });
 
 export default {

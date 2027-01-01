@@ -2,7 +2,7 @@ import { startRegistration } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
 import { KeyRound, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { api, type ConsoleData, type Passkey } from "../lib/api.ts";
+import { API, api, type ConsoleData, type Passkey } from "../lib/api.ts";
 import { relativeTime } from "../lib/time.ts";
 
 export function Passkeys({
@@ -25,11 +25,11 @@ export function Passkeys({
 		setBusy(true);
 		try {
 			const begin = await api<{ challengeId: string; options: PublicKeyCredentialCreationOptionsJSON }>(
-				"/api/passkeys/begin",
+				API.passkeysBegin,
 				{ method: "POST" },
 			);
 			const response = await startRegistration({ optionsJSON: begin.options });
-			const done = await api<{ passkey: Passkey }>("/api/passkeys/finish", {
+			const done = await api<{ passkey: Passkey }>(API.passkeysFinish, {
 				method: "POST",
 				body: JSON.stringify({ challengeId: begin.challengeId, response }),
 			});
@@ -46,7 +46,7 @@ export function Passkeys({
 		if (!next) return;
 		setError("");
 		try {
-			await api("/api/passkeys/" + encodeURIComponent(id), {
+			await api(API.passkey(id), {
 				method: "PATCH",
 				body: JSON.stringify({ name: next }),
 			});
@@ -63,7 +63,7 @@ export function Passkeys({
 	const remove = async (id: string) => {
 		setError("");
 		try {
-			await api("/api/passkeys/" + encodeURIComponent(id), { method: "DELETE" });
+			await api(API.passkey(id), { method: "DELETE" });
 			onChange({ ...data, passkeys: data.passkeys.filter((p) => p.id !== id) });
 			setPendingDelete(null);
 		} catch (err) {

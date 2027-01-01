@@ -6,11 +6,7 @@ import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/brow
 import { Fingerprint, KeyRound, Loader2, Shield } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Crescent } from "../brand.tsx";
-import { ApiError, api } from "../lib/api.ts";
-
-type LoginResult =
-	| { user: { id: string; username: string }; mfa?: undefined }
-	| { mfa: true; ticket: string; methods: string[] };
+import { API, ApiError, api, type AuthResult } from "../lib/api.ts";
 
 export function Login() {
 	const params = new URLSearchParams(window.location.search);
@@ -39,18 +35,18 @@ export function Login() {
 		}
 		setBusy(true);
 		try {
-			const path = mode === "register" ? "/api/auth/register" : "/api/auth/login";
-			const result = await api<LoginResult>(path, {
+			const path = mode === "register" ? API.register : API.login;
+			const result = await api<AuthResult>(path, {
 				method: "POST",
 				body: JSON.stringify({ username: username.trim(), password }),
 			});
-			if ("mfa" in result && result.mfa) {
+			if (result.status === "mfa") {
 				setMfa({ ticket: result.ticket, methods: result.methods });
 				return;
 			}
 			done();
 		} catch (err) {
-			if (err instanceof ApiError && err.message.includes("未设置密码")) {
+			if (err instanceof ApiError && err.code === "password_not_set") {
 				setLegacyPasskey(true);
 			}
 			setError(err instanceof Error ? err.message : "登录失败");
@@ -66,12 +62,12 @@ export function Login() {
 		setBusy(true);
 		try {
 			if (useRecovery) {
-				await api("/api/auth/mfa/recovery", {
+				await api(API.mfaRecovery, {
 					method: "POST",
 					body: JSON.stringify({ ticket: mfa.ticket, code: recovery }),
 				});
 			} else {
-				await api("/api/auth/mfa/totp", {
+				await api(API.mfaTotp, {
 					method: "POST",
 					body: JSON.stringify({ ticket: mfa.ticket, code: totp }),
 				});
@@ -90,11 +86,11 @@ export function Login() {
 		setBusy(true);
 		try {
 			const begin = await api<{ challengeId: string; options: PublicKeyCredentialRequestOptionsJSON }>(
-				"/api/auth/mfa/passkey/begin",
+				API.mfaPasskeyBegin,
 				{ method: "POST", body: JSON.stringify({ ticket: mfa.ticket }) },
 			);
 			const response = await startAuthentication({ optionsJSON: begin.options });
-			await api("/api/auth/mfa/passkey/finish", {
+			await api(API.mfaPasskeyFinish, {
 				method: "POST",
 				body: JSON.stringify({ ticket: mfa.ticket, challengeId: begin.challengeId, response }),
 			});
@@ -111,15 +107,14 @@ export function Login() {
 		setBusy(true);
 		try {
 			const begin = await api<{
-				flow: "login";
 				challengeId: string;
 				options: PublicKeyCredentialRequestOptionsJSON;
-			}>("/api/auth/begin", {
+			}>(API.passkeyBegin, {
 				method: "POST",
 				body: JSON.stringify({ username: username.trim() }),
 			});
 			const response = await startAuthentication({ optionsJSON: begin.options });
-			await api("/api/auth/finish", {
+			await api(API.passkeyFinish, {
 				method: "POST",
 				body: JSON.stringify({ challengeId: begin.challengeId, response }),
 			});

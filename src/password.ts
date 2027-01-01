@@ -4,9 +4,9 @@ export const PASSWORD_ITERS = 100_000;
 export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 128;
 
-export function passwordIssue(password: string): string | null {
-	if (password.length < MIN_PASSWORD) return "密码长度不足";
-	if (password.length > MAX_PASSWORD) return "密码过长";
+export function passwordIssue(password: string): "password_too_short" | "password_too_long" | null {
+	if (password.length < MIN_PASSWORD) return "password_too_short";
+	if (password.length > MAX_PASSWORD) return "password_too_long";
 	return null;
 }
 

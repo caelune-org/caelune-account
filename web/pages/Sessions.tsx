@@ -1,6 +1,6 @@
 import { MonitorSmartphone } from "lucide-react";
 import { useState } from "react";
-import { api, type ConsoleData } from "../lib/api.ts";
+import { API, api, type ConsoleData } from "../lib/api.ts";
 import { relativeTime } from "../lib/time.ts";
 
 export function Sessions({
@@ -18,7 +18,7 @@ export function Sessions({
 	const revoke = async (id: string, current: boolean) => {
 		setError("");
 		try {
-			const res = await api<{ signedOut?: boolean }>("/api/sessions/" + encodeURIComponent(id), {
+			const res = await api<{ signedOut?: boolean }>(API.session(id), {
 				method: "DELETE",
 			});
 			if (current || res.signedOut) {
@@ -34,7 +34,7 @@ export function Sessions({
 	const revokeOthers = async () => {
 		setError("");
 		try {
-			await api("/api/sessions/revoke-others", { method: "POST" });
+			await api(API.revokeOtherSessions, { method: "POST" });
 			onChange({ ...data, sessions: data.sessions.filter((s) => s.current) });
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "操作失败");

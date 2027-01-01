@@ -6,24 +6,37 @@ Sign-in is username and password. Passkeys and TOTP are optional second factors.
 
 Other Caelune apps sign in through OAuth 2.0 (authorization code + PKCE) or the `caelune_sid` cookie on `caelune.org`. The SPA console covers overview, security, sessions, and apps. Login lives at `/login`. Installable as a PWA (`/manifest.webmanifest`, `/sw.js`).
 
-## Endpoints
+## Account API
 
-- `GET /.well-known/openid-configuration`
-- `GET /oauth/authorize`
-- `POST /oauth/token`
-- `GET /oauth/userinfo`
-- `GET /oauth/jwks`
-- `POST /api/auth/register` / `login`
-- `POST /api/auth/mfa/totp` / `recovery` / `passkey/begin` / `passkey/finish`
-- `POST /api/auth/begin` / `finish` — legacy passkey-only accounts
-- `GET /api/console` — dashboard payload
-- `POST /api/password` · `POST /api/totp/begin` / `confirm` / `disable`
-- `POST /api/passkeys/begin` / `finish` — add a passkey
-- `PATCH` / `DELETE /api/passkeys/:id`
-- `DELETE /api/sessions/:id` · `POST /api/sessions/revoke-others`
-- `DELETE /api/apps/:id`
+JSON, cookie session (`caelune_sid`). Errors:
 
-First-party client: `caelune-mail`.
+```json
+{ "error": { "code": "invalid_credentials", "message": "用户名或密码错误" } }
+```
+
+Login / register succeed as `{ "status": "authenticated", "user": { "id", "username" } }` or `{ "status": "mfa", "ticket", "methods" }`.
+
+| Method | Path | Auth |
+| --- | --- | --- |
+| GET | `/api/health` | |
+| POST | `/api/auth/register` | |
+| POST | `/api/auth/login` | |
+| POST | `/api/auth/logout` | |
+| POST | `/api/auth/passkey/begin` · `/finish` | password-less accounts |
+| POST | `/api/auth/mfa/totp` · `/recovery` | MFA ticket |
+| POST | `/api/auth/mfa/passkey/begin` · `/finish` | MFA ticket |
+| GET | `/api/me` | session snapshot |
+| PATCH | `/api/me/password` | `{ current, next }` |
+| POST | `/api/me/totp` | begin |
+| POST | `/api/me/totp/confirm` | `{ code }` |
+| DELETE | `/api/me/totp` | `{ password }` or `{ code }` |
+| POST | `/api/me/passkeys/begin` · `/finish` | add |
+| PATCH · DELETE | `/api/me/passkeys/:id` | |
+| DELETE | `/api/me/sessions/:id` | `{ signedOut }` |
+| POST | `/api/me/sessions/revoke-others` | |
+| DELETE | `/api/me/apps/:id` | |
+
+OAuth (RFC 6749 / OIDC): `GET /.well-known/openid-configuration`, `GET /oauth/authorize`, `POST /oauth/token`, `GET`/`POST /oauth/userinfo`, `GET /oauth/jwks`, `POST /oauth/revoke`. First-party client: `caelune-mail`.
 
 ## Deploy
 

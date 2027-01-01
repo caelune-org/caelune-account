@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
-import { APP_META, api, type ConsoleData } from "../lib/api.ts";
+import { API, APP_META, api, type ConsoleData } from "../lib/api.ts";
 import { relativeTime } from "../lib/time.ts";
 
 export function Apps({
@@ -16,7 +16,7 @@ export function Apps({
 	const revoke = async (id: string) => {
 		setError("");
 		try {
-			await api("/api/apps/" + encodeURIComponent(id), { method: "DELETE" });
+			await api(API.app(id), { method: "DELETE" });
 			onChange({
 				...data,
 				apps: data.apps.map((a) =>

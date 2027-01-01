@@ -59,5 +59,9 @@ export async function authFromRequest(
 }
 
 export function sessionResponse(user: UserRow, token: string, req: Request): Response {
-	return json({ user }, 200, { "Set-Cookie": cookieHeader(token, Math.floor(SESSION_TTL_MS / 1000), req.url) });
+	return json(
+		{ status: "authenticated" as const, user },
+		200,
+		{ "Set-Cookie": cookieHeader(token, Math.floor(SESSION_TTL_MS / 1000), req.url) },
+	);
 }
