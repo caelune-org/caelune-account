@@ -99,8 +99,11 @@ export function Developers() {
 
 	return (
 		<div className="stack">
-			<header className="hero compact">
+			<header className="hero compact hero-row">
 				<h1>开发者</h1>
+				<a className="text-btn" href="/docs">
+					文档
+				</a>
 			</header>
 			{error ? <p className="err banner">{error}</p> : null}
 			<section className="panel">

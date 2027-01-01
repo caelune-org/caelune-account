@@ -261,6 +261,9 @@ export function Login() {
 					</button>
 				)}
 				{error && <p className="err">{error}</p>}
+				<p className="hint">
+					<a href="/docs">Docs</a>
+				</p>
 			</div>
 		</div>
 	);

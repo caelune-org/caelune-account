@@ -4,7 +4,7 @@ import { Crescent } from "../brand.tsx";
 import type { ConsoleData } from "../lib/api.ts";
 import type { Route } from "../lib/route.ts";
 
-const NAV: { route: Exclude<Route, "login" | "consent">; label: string; icon: typeof LayoutDashboard }[] = [
+const NAV: { route: Exclude<Route, "login" | "consent" | "docs">; label: string; icon: typeof LayoutDashboard }[] = [
 	{ route: "overview", label: "概览", icon: LayoutDashboard },
 	{ route: "profile", label: "资料", icon: UserRound },
 	{ route: "security", label: "安全", icon: Shield },
