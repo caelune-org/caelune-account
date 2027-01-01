@@ -93,12 +93,15 @@ export function ImageEdit({
 						minZoom={1}
 						maxZoom={4}
 						showGrid={false}
+						zoomWithScroll
 						cropShape={kind === "picture" && aspect === 1 ? "round" : "rect"}
 						roundCropAreaPixels
 						onCropChange={setCrop}
 						onZoomChange={setZoom}
 						onCropComplete={(_, pixels) => setArea(pixels)}
-						style={{}}
+						style={{
+							cropAreaStyle: { borderRadius: kind === "picture" && aspect === 1 ? "50%" : "16px" },
+						}}
 						classes={{ containerClassName: "crop-canvas", cropAreaClassName: "crop-box" }}
 					/>
 				) : (
@@ -108,6 +111,7 @@ export function ImageEdit({
 				)}
 			</div>
 			<div className="crop-bar">
+				<p className="crop-title">{kind === "picture" ? "头像" : "背景"}</p>
 				{error ? <p className="err banner">{error}</p> : null}
 				<div className="crop-chips">
 					{RATIOS[kind].map((item) => (
@@ -119,7 +123,6 @@ export function ImageEdit({
 							onClick={() => {
 								setAspect(item.value);
 								setCrop({ x: 0, y: 0 });
-								setZoom(1);
 							}}
 						>
 							{item.label}

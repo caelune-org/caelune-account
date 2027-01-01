@@ -41,6 +41,17 @@ button {
 	border: 0;
 	cursor: pointer;
 	background: none;
+	transition:
+		background-color 0.16s ease,
+		color 0.16s ease,
+		transform 0.12s ease,
+		opacity 0.16s ease,
+		box-shadow 0.16s ease,
+		filter 0.16s ease;
+}
+
+button:active:not(:disabled) {
+	transform: scale(0.97);
 }
 
 button:disabled {
@@ -191,7 +202,7 @@ h1 {
 .stack-form {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 12px;
 }
 
 .lede.tight {
@@ -262,6 +273,14 @@ input {
 	background: var(--fill);
 	padding: 0 14px;
 	outline: none;
+	transition:
+		box-shadow 0.16s ease,
+		background-color 0.16s ease;
+}
+
+input:hover:not(:focus),
+.uris:hover:not(:focus) {
+	background: var(--fill-deep);
 }
 
 input:focus {
@@ -282,6 +301,11 @@ input:focus {
 	padding: 0 16px;
 }
 
+.primary:hover:not(:disabled),
+.login-card button[type="submit"]:hover:not(:disabled) {
+	filter: brightness(1.08);
+}
+
 .ghost {
 	height: 38px;
 	border-radius: 10px;
@@ -291,6 +315,20 @@ input:focus {
 	align-items: center;
 	gap: 6px;
 	font-size: 13.5px;
+}
+
+.ghost:hover:not(:disabled) {
+	background: var(--fill-deep);
+}
+
+.ghost.soft {
+	background: color-mix(in srgb, var(--card) 82%, transparent);
+	backdrop-filter: blur(12px);
+	color: var(--ink);
+}
+
+.ghost.soft:hover:not(:disabled) {
+	background: var(--card);
 }
 
 .ghost.link {
@@ -380,6 +418,11 @@ input:focus {
 	text-align: left;
 }
 
+.nav-item:hover:not(.on):not(:disabled) {
+	background: color-mix(in srgb, var(--card) 70%, transparent);
+	color: var(--ink);
+}
+
 .nav-item.on {
 	background: var(--card);
 	color: var(--ink);
@@ -420,14 +463,25 @@ input:focus {
 }
 
 .cover {
-	height: 148px;
+	height: 176px;
 	border-radius: 18px;
 	background: var(--fill) center / cover no-repeat;
 	position: relative;
+	cursor: pointer;
 }
 
 .cover.has-img {
 	background-color: var(--fill-deep);
+}
+
+.cover-hint {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	color: var(--muted);
+	font-size: 13.5px;
+	pointer-events: none;
 }
 
 .cover-actions {
@@ -436,27 +490,37 @@ input:focus {
 	bottom: 12px;
 	display: flex;
 	gap: 8px;
+	z-index: 1;
 }
 
-.portrait-row {
+.identity {
+	display: grid;
+	grid-template-columns: 96px 1fr;
+	gap: 14px 16px;
+	align-items: end;
+	margin-top: -48px;
+}
+
+.identity-fields {
 	display: flex;
-	align-items: flex-end;
-	gap: 14px;
-	margin-top: -52px;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
 }
 
 .portrait {
-	width: 88px;
-	height: 88px;
-	border-radius: 24px;
+	width: 96px;
+	height: 96px;
+	border-radius: 28px;
 	background: var(--ink);
 	color: var(--card);
 	display: grid;
 	place-items: center;
 	overflow: hidden;
 	flex: none;
-	font-size: 28px;
+	font-size: 30px;
 	box-shadow: 0 0 0 4px var(--card);
+	position: relative;
 }
 
 .portrait img {
@@ -465,12 +529,66 @@ input:focus {
 	object-fit: cover;
 }
 
-.portrait-actions {
+.portrait-mask {
+	position: absolute;
+	inset: 0;
+	background: rgba(26, 25, 21, 0.42);
+	color: var(--card);
+	display: grid;
+	place-items: center;
+	opacity: 0;
+	transition: opacity 0.16s ease;
+}
+
+.portrait:hover:not(:disabled) .portrait-mask,
+.portrait:focus-visible .portrait-mask {
+	opacity: 1;
+}
+
+.portrait-remove {
+	justify-self: start;
+	margin: -4px 0 2px 4px;
+}
+
+.field {
 	display: flex;
-	flex-wrap: wrap;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+
+.field > span {
+	color: var(--muted);
+	font-size: 12.5px;
+	padding-left: 2px;
+}
+
+.field.wide {
+	grid-column: 1 / -1;
+}
+
+.field-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+}
+
+.field-grid.three {
+	grid-template-columns: 1.1fr 0.9fr 1fr;
+}
+
+.form-foot {
+	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding-bottom: 6px;
+	gap: 12px;
+	position: sticky;
+	bottom: 8px;
+	padding: 8px 0 2px;
+	background: linear-gradient(transparent, var(--card) 28%);
+}
+
+.form-foot .primary {
+	min-width: 104px;
 }
 
 .crop-layer {
@@ -479,31 +597,51 @@ input:focus {
 	z-index: 40;
 	display: grid;
 	grid-template-rows: 1fr auto;
-	background: rgba(26, 25, 21, 0.72);
+	gap: 12px;
+	padding: 12px 12px 0;
+	background: rgba(26, 25, 21, 0.78);
+	animation: crop-in 0.2s ease;
 }
 
 .crop-stage {
 	position: relative;
-	min-height: 220px;
+	min-height: 240px;
+	border-radius: 22px;
+	overflow: hidden;
+	background: #11110f;
+	touch-action: none;
 }
 
 .crop-canvas {
-	border-radius: 0;
+	height: 100%;
+	cursor: grab;
+}
+
+.crop-canvas:active {
+	cursor: grabbing;
 }
 
 .crop-box {
 	border: 0;
-	color: rgba(255, 252, 246, 0.9);
-	box-shadow: 0 0 0 9999px rgba(26, 25, 21, 0.5);
+	color: rgba(255, 252, 246, 0.92);
+	box-shadow: 0 0 0 9999px rgba(17, 17, 15, 0.55);
 }
 
 .crop-bar {
 	background: var(--card);
 	border-radius: 22px 22px 0 0;
-	padding: 16px 18px calc(16px + env(safe-area-inset-bottom));
+	padding: 18px 20px calc(18px + env(safe-area-inset-bottom));
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
+	animation: crop-bar-in 0.24s ease;
+}
+
+.crop-title {
+	margin: 0;
+	font-family: "Noto Serif SC", Georgia, serif;
+	font-size: 20px;
+	letter-spacing: -0.03em;
 }
 
 .crop-chips {
@@ -519,6 +657,10 @@ input:focus {
 	background: var(--fill);
 	color: var(--muted);
 	font-size: 13px;
+}
+
+.chip:hover:not(.on):not(:disabled) {
+	color: var(--ink);
 }
 
 .chip.on {
@@ -546,6 +688,10 @@ input:focus {
 	display: flex;
 	justify-content: flex-end;
 	gap: 8px;
+}
+
+.crop-actions .primary {
+	min-width: 104px;
 }
 
 .who-name {
@@ -692,6 +838,7 @@ input:focus {
 	gap: 12px;
 	padding: 12px;
 	border-radius: 16px;
+	transition: background-color 0.16s ease;
 }
 
 .row:hover {
@@ -875,6 +1022,26 @@ input:focus {
 	}
 }
 
+@keyframes crop-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes crop-bar-in {
+	from {
+		transform: translateY(18px);
+		opacity: 0;
+	}
+	to {
+		transform: translateY(0);
+		opacity: 1;
+	}
+}
+
 .consent-actions {
 	display: flex;
 	flex-direction: column;
@@ -997,6 +1164,10 @@ input:focus {
 		font-size: 13px;
 	}
 
+	.tab:hover:not(.on) {
+		color: var(--ink);
+	}
+
 	.tab.on {
 		background: var(--ink);
 		color: var(--card);
@@ -1008,6 +1179,35 @@ input:focus {
 
 	.metrics {
 		grid-template-columns: 1fr;
+	}
+
+	.cover {
+		height: 140px;
+	}
+
+	.identity {
+		grid-template-columns: 84px 1fr;
+		margin-top: -40px;
+	}
+
+	.portrait {
+		width: 84px;
+		height: 84px;
+		border-radius: 24px;
+	}
+
+	.field-grid,
+	.field-grid.three {
+		grid-template-columns: 1fr;
+	}
+
+	.crop-layer {
+		padding: 0;
+		gap: 0;
+	}
+
+	.crop-stage {
+		border-radius: 0;
 	}
 
 	.hero h1,

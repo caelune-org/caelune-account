@@ -1,25 +1,40 @@
-import { Loader2 } from "lucide-react";
+import { ImagePlus, Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { ImageEdit } from "../components/ImageEdit.tsx";
 import { API, api, type ConsoleData, type UserProfile } from "../lib/api.ts";
 
-const FIELDS: { key: keyof UserProfile; label: string; kind?: "textarea" | "date" | "url" | "email" }[] = [
-	{ key: "name", label: "名称" },
-	{ key: "familyName", label: "姓" },
-	{ key: "givenName", label: "名" },
-	{ key: "nickname", label: "昵称" },
-	{ key: "bio", label: "简介", kind: "textarea" },
-	{ key: "website", label: "网站", kind: "url" },
-	{ key: "email", label: "邮箱", kind: "email" },
-	{ key: "phone", label: "电话" },
-	{ key: "location", label: "地区" },
-	{ key: "organization", label: "组织" },
-	{ key: "birthdate", label: "出生日期", kind: "date" },
-	{ key: "locale", label: "语言" },
-	{ key: "zoneinfo", label: "时区" },
-];
-
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
+
+function Field({
+	label,
+	value,
+	onChange,
+	kind,
+}: {
+	label: string;
+	value: string;
+	onChange: (value: string) => void;
+	kind?: "textarea" | "date" | "url" | "email";
+}) {
+	if (kind === "textarea") {
+		return (
+			<label className="field wide">
+				<span>{label}</span>
+				<textarea className="uris" rows={4} value={value} onChange={(e) => onChange(e.target.value)} />
+			</label>
+		);
+	}
+	return (
+		<label className="field">
+			<span>{label}</span>
+			<input
+				type={kind === "date" ? "date" : kind === "email" ? "email" : kind === "url" ? "url" : "text"}
+				value={value}
+				onChange={(e) => onChange(e.target.value)}
+			/>
+		</label>
+	);
+}
 
 export function Profile({
 	data,
@@ -35,6 +50,8 @@ export function Profile({
 	const pictureRef = useRef<HTMLInputElement>(null);
 	const coverRef = useRef<HTMLInputElement>(null);
 	const [edit, setEdit] = useState<{ kind: "picture" | "background"; file: File } | null>(null);
+
+	const set = (key: keyof UserProfile, value: string) => setDraft({ ...draft, [key]: value });
 
 	const apply = (profile: UserProfile) => {
 		onChange({ ...data, user: { ...data.user, profile } });
@@ -108,17 +125,32 @@ export function Profile({
 				<h1>资料</h1>
 			</header>
 			{error ? <p className="err banner">{error}</p> : null}
-			<section className="panel">
+			<section className="panel profile-card">
 				<div
 					className={draft.background ? "cover has-img" : "cover"}
 					style={draft.background ? { backgroundImage: `url(${draft.background})` } : undefined}
+					role="button"
+					tabIndex={0}
+					onClick={() => coverRef.current?.click()}
+					onKeyDown={(e) => {
+						if (e.key === "Enter" || e.key === " ") {
+							e.preventDefault();
+							coverRef.current?.click();
+						}
+					}}
 				>
+					{draft.background ? null : <span className="cover-hint">背景</span>}
 					<div className="cover-actions">
-						<button type="button" className="ghost" disabled={busy} onClick={() => coverRef.current?.click()}>
-							背景
-						</button>
 						{draft.background ? (
-							<button type="button" className="ghost" disabled={busy} onClick={() => void remove("background")}>
+							<button
+								type="button"
+								className="ghost soft"
+								disabled={busy}
+								onClick={(e) => {
+									e.stopPropagation();
+									void remove("background");
+								}}
+							>
 								移除
 							</button>
 						) : null}
@@ -141,7 +173,7 @@ export function Profile({
 						void save();
 					}}
 				>
-					<div className="portrait-row">
+					<div className="identity">
 						<button
 							type="button"
 							className="portrait"
@@ -150,17 +182,13 @@ export function Profile({
 							aria-label="头像"
 						>
 							{draft.picture ? <img src={draft.picture} alt="" /> : <span>{initial}</span>}
+							<span className="portrait-mask">
+								<ImagePlus size={18} />
+							</span>
 						</button>
-						<div className="portrait-actions">
-							<button type="button" className="ghost" disabled={busy} onClick={() => pictureRef.current?.click()}>
-								头像
-							</button>
-							{draft.picture ? (
-								<button type="button" className="ghost" disabled={busy} onClick={() => void remove("picture")}>
-									移除
-								</button>
-							) : null}
-							<p className="row-sub">裁剪后上传</p>
+						<div className="identity-fields">
+							<Field label="名称" value={draft.name} onChange={(v) => set("name", v)} />
+							<Field label="昵称" value={draft.nickname} onChange={(v) => set("nickname", v)} />
 						</div>
 						<input
 							ref={pictureRef}
@@ -173,31 +201,37 @@ export function Profile({
 							}}
 						/>
 					</div>
-					{FIELDS.map((field) =>
-						field.kind === "textarea" ? (
-							<textarea
-								key={field.key}
-								className="uris"
-								rows={4}
-								placeholder={field.label}
-								value={String(draft[field.key] ?? "")}
-								onChange={(e) => setDraft({ ...draft, [field.key]: e.target.value })}
-							/>
-						) : (
-							<input
-								key={field.key}
-								type={field.kind === "date" ? "date" : field.kind === "email" ? "email" : field.kind === "url" ? "url" : "text"}
-								placeholder={field.label}
-								value={String(draft[field.key] ?? "")}
-								onChange={(e) => setDraft({ ...draft, [field.key]: e.target.value })}
-							/>
-						),
-					)}
-					<button type="submit" className="primary" disabled={busy}>
-						{busy ? <Loader2 size={16} className="spin" /> : null}
-						保存
-					</button>
-					{saved ? <p className="row-sub">已保存</p> : null}
+					{draft.picture ? (
+						<button type="button" className="text-btn portrait-remove" disabled={busy} onClick={() => void remove("picture")}>
+							移除头像
+						</button>
+					) : null}
+					<div className="field-grid">
+						<Field label="姓" value={draft.familyName} onChange={(v) => set("familyName", v)} />
+						<Field label="名" value={draft.givenName} onChange={(v) => set("givenName", v)} />
+					</div>
+					<Field label="简介" value={draft.bio} onChange={(v) => set("bio", v)} kind="textarea" />
+					<div className="field-grid">
+						<Field label="邮箱" value={draft.email} onChange={(v) => set("email", v)} kind="email" />
+						<Field label="电话" value={draft.phone} onChange={(v) => set("phone", v)} />
+					</div>
+					<Field label="网站" value={draft.website} onChange={(v) => set("website", v)} kind="url" />
+					<div className="field-grid">
+						<Field label="地区" value={draft.location} onChange={(v) => set("location", v)} />
+						<Field label="组织" value={draft.organization} onChange={(v) => set("organization", v)} />
+					</div>
+					<div className="field-grid three">
+						<Field label="出生日期" value={draft.birthdate} onChange={(v) => set("birthdate", v)} kind="date" />
+						<Field label="语言" value={draft.locale} onChange={(v) => set("locale", v)} />
+						<Field label="时区" value={draft.zoneinfo} onChange={(v) => set("zoneinfo", v)} />
+					</div>
+					<div className="form-foot">
+						<button type="submit" className="primary" disabled={busy}>
+							{busy ? <Loader2 size={16} className="spin" /> : null}
+							保存
+						</button>
+						{saved ? <p className="row-sub">已保存</p> : null}
+					</div>
 				</form>
 			</section>
 			{edit ? (
