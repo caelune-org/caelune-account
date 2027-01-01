@@ -11,17 +11,26 @@ export interface UserRow {
 	username: string;
 }
 
-export async function issueSession(db: D1Database, userId: string): Promise<string> {
+export async function issueSession(db: D1Database, userId: string, req?: Request): Promise<string> {
 	const token = randomId(32);
 	const now = Date.now();
+	const ua = req?.headers.get("User-Agent")?.slice(0, 240) ?? null;
 	await db
-		.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
-		.bind(await sha256hex(token), userId, now, now + SESSION_TTL_MS)
+		.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at, user_agent) VALUES (?, ?, ?, ?, ?)")
+		.bind(await sha256hex(token), userId, now, now + SESSION_TTL_MS, ua)
 		.run();
 	return token;
 }
 
 export async function userFromRequest(db: D1Database, req: Request): Promise<UserRow | null> {
+	const auth = await authFromRequest(db, req);
+	return auth?.user ?? null;
+}
+
+export async function authFromRequest(
+	db: D1Database,
+	req: Request,
+): Promise<{ user: UserRow; sessionId: string } | null> {
 	const token = getCookie(req, COOKIE);
 	if (!token) return null;
 	const sessionId = await sha256hex(token);
@@ -44,5 +53,5 @@ export async function userFromRequest(db: D1Database, req: Request): Promise<Use
 			.bind(now + SESSION_TTL_MS, sessionId)
 			.run();
 	}
-	return { id: row.id, username: row.username };
+	return { user: { id: row.id, username: row.username }, sessionId };
 }

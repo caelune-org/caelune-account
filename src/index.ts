@@ -5,7 +5,15 @@ import { discovery, handleAuthorize, handleToken, handleUserinfo } from "./oauth
 import { userFromRequest } from "./session.ts";
 import { COOKIE, FIRST_PARTY_ORIGINS, clearCookieHeader, getCookie, json, sha256hex } from "./util.ts";
 import { ensureSchema } from "./schema.ts";
-import { handleBegin, handleFinish } from "./webauthn.ts";
+import {
+	handleConsole,
+	handleDeletePasskey,
+	handleDeleteSession,
+	handleRenamePasskey,
+	handleRevokeApp,
+	handleRevokeOtherSessions,
+} from "./console.ts";
+import { handleAddBegin, handleAddFinish, handleBegin, handleFinish } from "./webauthn.ts";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -19,7 +27,15 @@ app.use("*", async (c, next) => {
 
 app.use("/oauth/*", cors({ origin: FIRST_PARTY_ORIGINS, allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Content-Type", "Authorization"] }));
 app.use("/.well-known/*", cors({ origin: "*", allowMethods: ["GET", "OPTIONS"] }));
-app.use("/api/*", cors({ origin: FIRST_PARTY_ORIGINS, credentials: true, allowMethods: ["GET", "POST", "DELETE", "OPTIONS"], allowHeaders: ["Content-Type"] }));
+app.use(
+	"/api/*",
+	cors({
+		origin: FIRST_PARTY_ORIGINS,
+		credentials: true,
+		allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+		allowHeaders: ["Content-Type"],
+	}),
+);
 
 app.get("/api/health", (c) => c.json({ ok: true }));
 
@@ -40,6 +56,15 @@ app.post("/api/auth/logout", async (c) => {
 	}
 	return json({ ok: true }, 200, { "Set-Cookie": clearCookieHeader(c.req.url) });
 });
+
+app.get("/api/console", (c) => handleConsole(c.req.raw, c.env.DB));
+app.post("/api/passkeys/begin", (c) => handleAddBegin(c.req.raw, c.env.DB));
+app.post("/api/passkeys/finish", (c) => handleAddFinish(c.req.raw, c.env.DB));
+app.patch("/api/passkeys/:id", (c) => handleRenamePasskey(c.req.raw, c.env.DB, c.req.param("id")));
+app.delete("/api/passkeys/:id", (c) => handleDeletePasskey(c.req.raw, c.env.DB, c.req.param("id")));
+app.delete("/api/sessions/:id", (c) => handleDeleteSession(c.req.raw, c.env.DB, c.req.param("id")));
+app.post("/api/sessions/revoke-others", (c) => handleRevokeOtherSessions(c.req.raw, c.env.DB));
+app.delete("/api/apps/:id", (c) => handleRevokeApp(c.req.raw, c.env.DB, c.req.param("id")));
 
 app.get("/.well-known/openid-configuration", (c) => c.json(discovery()));
 app.get("/oauth/jwks", async (c) => {

@@ -81,6 +81,24 @@ export async function ensureSchema(db: D1Database): Promise<void> {
 		db.prepare(
 			`INSERT OR IGNORE INTO oauth_clients (id, name, redirect_uris, first_party, created_at) VALUES (?, ?, ?, 1, 0)`,
 		).bind("caelune-mail", "Caelune Mail", '["https://mail.caelune.org/auth/callback"]'),
+		db.prepare(`
+			CREATE TABLE IF NOT EXISTS ip_rate (
+				ip TEXT NOT NULL,
+				minute INTEGER NOT NULL,
+				requests INTEGER NOT NULL,
+				PRIMARY KEY (ip, minute)
+			)
+		`),
 	]);
+	await addColumn(db, "ALTER TABLE sessions ADD COLUMN user_agent TEXT");
+	await addColumn(db, "ALTER TABLE oauth_refresh ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0");
 	ready = true;
+}
+
+async function addColumn(db: D1Database, sql: string): Promise<void> {
+	try {
+		await db.prepare(sql).run();
+	} catch {
+		/* column already exists */
+	}
 }

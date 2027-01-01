@@ -216,8 +216,17 @@ async function issueTokens(
 ): Promise<Response> {
 	const refresh = randomId(32);
 	await db
-		.prepare("INSERT INTO oauth_refresh (id, client_id, user_id, scope, expires_at) VALUES (?, ?, ?, ?, ?)")
-		.bind(await sha256hex(refresh), input.clientId, input.user.id, input.scope, Date.now() + REFRESH_TTL_MS)
+		.prepare(
+			"INSERT INTO oauth_refresh (id, client_id, user_id, scope, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+		)
+		.bind(
+			await sha256hex(refresh),
+			input.clientId,
+			input.user.id,
+			input.scope,
+			Date.now() + REFRESH_TTL_MS,
+			Date.now(),
+		)
 		.run();
 	const access_token = await signAccessToken(keys, {
 		sub: input.user.id,
