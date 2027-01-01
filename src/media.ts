@@ -147,6 +147,7 @@ export async function handleUploadMedia(
 			contentType: type.mime,
 			cacheControl: "public, max-age=31536000, immutable",
 		},
+		customMetadata: { mime: type.mime },
 	});
 	const url = `${MEDIA_PREFIX}${key}`;
 	const current = await loadProfile(db, auth.user.id);
@@ -182,11 +183,14 @@ export async function handleServeMedia(r2: R2Bucket, userId: string, kind: strin
 	}
 	const obj = await r2.get(`${userId}/${kind}/${id}`);
 	if (!obj) return new Response(null, { status: 404 });
+	const bytes = new Uint8Array(await obj.arrayBuffer());
+	const mime = obj.httpMetadata?.contentType || obj.customMetadata?.mime || sniff(bytes)?.mime;
+	if (!mime || !mime.startsWith("image/")) return new Response(null, { status: 404 });
 	const headers = new Headers();
-	headers.set("Content-Type", obj.httpMetadata?.contentType || "application/octet-stream");
+	headers.set("Content-Type", mime);
 	headers.set("Cache-Control", "public, max-age=31536000, immutable");
 	headers.set("X-Content-Type-Options", "nosniff");
 	headers.set("Access-Control-Allow-Origin", "*");
 	headers.set("Content-Disposition", "inline");
-	return new Response(obj.body, { headers });
+	return new Response(bytes, { headers });
 }

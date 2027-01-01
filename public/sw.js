@@ -1,4 +1,4 @@
-const CACHE_NAME = "caelune-account-v2";
+const CACHE_NAME = "caelune-account-v3";
 const PRECACHE_URLS = [
 	"/",
 	"/manifest.webmanifest",

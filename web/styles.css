@@ -456,22 +456,34 @@ input:focus {
 	flex: none;
 }
 
-.avatar img {
+.avatar img,
+.portrait img,
+.hero-photo,
+.cover-photo {
+	display: block;
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
 }
 
 .cover {
-	height: 176px;
+	aspect-ratio: 3 / 1;
+	min-height: 120px;
 	border-radius: 18px;
-	background: var(--fill) center / cover no-repeat;
+	background: var(--fill);
 	position: relative;
 	cursor: pointer;
+	overflow: hidden;
 }
 
 .cover.has-img {
-	background-color: var(--fill-deep);
+	background: var(--fill-deep);
+}
+
+.cover-photo {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
 }
 
 .cover-hint {
@@ -497,8 +509,7 @@ input:focus {
 	display: grid;
 	grid-template-columns: 96px 1fr;
 	gap: 14px 16px;
-	align-items: end;
-	margin-top: -48px;
+	align-items: start;
 }
 
 .identity-fields {
@@ -506,11 +517,13 @@ input:focus {
 	flex-direction: column;
 	gap: 10px;
 	min-width: 0;
+	padding-top: 8px;
 }
 
 .portrait {
 	width: 96px;
 	height: 96px;
+	padding: 0;
 	border-radius: 28px;
 	background: var(--ink);
 	color: var(--card);
@@ -521,12 +534,8 @@ input:focus {
 	font-size: 30px;
 	box-shadow: 0 0 0 4px var(--card);
 	position: relative;
-}
-
-.portrait img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
+	z-index: 1;
+	margin-top: -44px;
 }
 
 .portrait-mask {
@@ -1181,19 +1190,15 @@ input:focus {
 		grid-template-columns: 1fr;
 	}
 
-	.cover {
-		height: 140px;
-	}
-
 	.identity {
 		grid-template-columns: 84px 1fr;
-		margin-top: -40px;
 	}
 
 	.portrait {
 		width: 84px;
 		height: 84px;
 		border-radius: 24px;
+		margin-top: -36px;
 	}
 
 	.field-grid,

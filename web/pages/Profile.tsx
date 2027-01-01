@@ -128,7 +128,6 @@ export function Profile({
 			<section className="panel profile-card">
 				<div
 					className={draft.background ? "cover has-img" : "cover"}
-					style={draft.background ? { backgroundImage: `url(${draft.background})` } : undefined}
 					role="button"
 					tabIndex={0}
 					onClick={() => coverRef.current?.click()}
@@ -139,7 +138,7 @@ export function Profile({
 						}
 					}}
 				>
-					{draft.background ? null : <span className="cover-hint">背景</span>}
+					{draft.background ? <img className="cover-photo" src={draft.background} alt="" /> : <span className="cover-hint">背景</span>}
 					<div className="cover-actions">
 						{draft.background ? (
 							<button
