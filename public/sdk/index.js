@@ -41,6 +41,7 @@ function fromUserinfo(data) {
 		familyName: String(data.family_name || ""),
 		nickname: String(data.nickname || ""),
 		picture: String(data.picture || ""),
+		background: String(data.background || ""),
 		bio: String(data.bio || ""),
 		website: String(data.website || ""),
 		email: String(data.email || ""),

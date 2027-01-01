@@ -1,4 +1,4 @@
-const CACHE_NAME = "caelune-account-v1";
+const CACHE_NAME = "caelune-account-v2";
 const PRECACHE_URLS = [
 	"/",
 	"/manifest.webmanifest",
@@ -14,7 +14,8 @@ function skipPath(pathname) {
 		pathname.startsWith("/api/") ||
 		pathname.startsWith("/oauth/") ||
 		pathname.startsWith("/.well-known/") ||
-		pathname.startsWith("/sdk")
+		pathname.startsWith("/sdk") ||
+		pathname.startsWith("/media/")
 	);
 }
 

@@ -22,6 +22,7 @@ import {
 	handleRevokeApp,
 	handleRevokeOtherSessions,
 } from "./console.ts";
+import { handleDeleteMedia, handleServeMedia, handleUploadMedia } from "./media.ts";
 import { handlePatchProfile } from "./profile.ts";
 import { handleTotpBegin, handleTotpConfirm, handleTotpDisable } from "./totp-enroll.ts";
 import {
@@ -50,6 +51,7 @@ app.use(
 app.use("/.well-known/*", cors({ origin: "*", allowMethods: ["GET", "OPTIONS"] }));
 app.use("/sdk.js", cors({ origin: "*", allowMethods: ["GET", "OPTIONS"] }));
 app.use("/sdk.d.ts", cors({ origin: "*", allowMethods: ["GET", "OPTIONS"] }));
+app.use("/media/*", cors({ origin: "*", allowMethods: ["GET", "OPTIONS"] }));
 app.use(
 	"/api/*",
 	cors({
@@ -81,7 +83,11 @@ app.post("/api/auth/mfa/passkey/begin", (c) => handleMfaPasskeyBegin(c.req.raw, 
 app.post("/api/auth/mfa/passkey/finish", (c) => handleMfaPasskeyFinish(c.req.raw, c.env.DB));
 
 app.get("/api/me", (c) => handleConsole(c.req.raw, c.env.DB));
-app.patch("/api/me/profile", (c) => handlePatchProfile(c.req.raw, c.env.DB));
+app.patch("/api/me/profile", (c) => handlePatchProfile(c.req.raw, c.env.DB, c.env.MEDIA));
+app.post("/api/me/profile/picture", (c) => handleUploadMedia(c.req.raw, c.env.DB, c.env.MEDIA, "picture"));
+app.delete("/api/me/profile/picture", (c) => handleDeleteMedia(c.req.raw, c.env.DB, c.env.MEDIA, "picture"));
+app.post("/api/me/profile/background", (c) => handleUploadMedia(c.req.raw, c.env.DB, c.env.MEDIA, "background"));
+app.delete("/api/me/profile/background", (c) => handleDeleteMedia(c.req.raw, c.env.DB, c.env.MEDIA, "background"));
 app.patch("/api/me/password", (c) => handleChangePassword(c.req.raw, c.env.DB));
 app.post("/api/me/totp", (c) => handleTotpBegin(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
 app.post("/api/me/totp/confirm", (c) => handleTotpConfirm(c.req.raw, c.env.DB, c.env.JWT_PRIVATE_JWK));
@@ -100,6 +106,9 @@ app.delete("/api/me/clients/:id", (c) => handleDeleteClient(c.req.raw, c.env.DB,
 app.get("/api/oauth/client/:id", (c) => handleClientLookup(c.req.raw, c.env.DB, c.req.param("id")));
 app.post("/api/oauth/consent", (c) => handleConsent(c.req.raw, c.env.DB));
 
+app.get("/media/:userId/:kind/:id", (c) =>
+	handleServeMedia(c.env.MEDIA, c.req.param("userId"), c.req.param("kind"), c.req.param("id")),
+);
 app.get("/sdk.js", () =>
 	new Response(SDK_JS, {
 		headers: {

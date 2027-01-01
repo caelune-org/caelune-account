@@ -8,6 +8,7 @@ export type CaeluneUser = {
 	familyName?: string;
 	nickname?: string;
 	picture?: string;
+	background?: string;
 	bio?: string;
 	website?: string;
 	email?: string;

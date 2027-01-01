@@ -57,7 +57,13 @@ export function Shell({
 				</nav>
 				<div className="rail-foot">
 					<div className="who">
-						<span className="avatar">{data.user.username.slice(0, 1).toUpperCase()}</span>
+						<span className="avatar">
+							{data.user.profile?.picture ? (
+								<img src={data.user.profile.picture} alt="" />
+							) : (
+								(data.user.profile?.name || data.user.username).slice(0, 1).toUpperCase()
+							)}
+						</span>
 						<div>
 							<p className="who-name">{data.user.profile?.name || data.user.username}</p>
 							<p className="who-sub">账号</p>

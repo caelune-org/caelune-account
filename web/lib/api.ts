@@ -12,7 +12,7 @@ type ErrorBody = { error?: { code?: string; message?: string } | string };
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 	const headers = new Headers(init?.headers);
-	if (init?.body && !headers.has("Content-Type")) {
+	if (init?.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
 		headers.set("Content-Type", "application/json");
 	}
 	const res = await fetch(path, {
@@ -43,6 +43,8 @@ export const API = {
 	mfaPasskeyFinish: "/api/auth/mfa/passkey/finish",
 	me: "/api/me",
 	profile: "/api/me/profile",
+	picture: "/api/me/profile/picture",
+	background: "/api/me/profile/background",
 	password: "/api/me/password",
 	totp: "/api/me/totp",
 	totpConfirm: "/api/me/totp/confirm",
@@ -94,6 +96,7 @@ export type UserProfile = {
 	familyName: string;
 	nickname: string;
 	picture: string;
+	background: string;
 	bio: string;
 	website: string;
 	email: string;

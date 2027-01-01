@@ -9,13 +9,14 @@ export default defineConfig({
 		domains: ["account.caelune.org"],
 		assets: {
 			notFoundHandling: "single-page-application",
-			runWorkerFirst: ["/api/*", "/oauth/*", "/.well-known/*", "/sdk.js", "/sdk.d.ts"],
+			runWorkerFirst: ["/api/*", "/oauth/*", "/.well-known/*", "/sdk.js", "/sdk.d.ts", "/media/*"],
 		},
 		env: {
 			DB: bindings.d1({
 				name: "caelune-account",
 				id: "22250bfc-b1b5-482f-b991-1da8070d42a0",
 			}),
+			MEDIA: bindings.r2({ name: "caelune-account" }),
 			JWT_PRIVATE_JWK: bindings.secret(),
 		},
 	},

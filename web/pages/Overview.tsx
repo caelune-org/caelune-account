@@ -14,6 +14,9 @@ export function Overview({
 	return (
 		<div className="stack">
 			<header className="hero">
+				{data.user.profile?.picture ? (
+					<img className="hero-photo" src={data.user.profile.picture} alt="" />
+				) : null}
 				<h1>{data.user.profile?.name || data.user.username}</h1>
 			</header>
 			<div className="metrics">

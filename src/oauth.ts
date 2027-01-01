@@ -376,6 +376,7 @@ export function discovery(): Record<string, unknown> {
 			"family_name",
 			"nickname",
 			"picture",
+			"background",
 			"bio",
 			"website",
 			"email",

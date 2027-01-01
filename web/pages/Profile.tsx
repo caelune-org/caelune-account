@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { API, api, type ConsoleData, type UserProfile } from "../lib/api.ts";
 
 const FIELDS: { key: keyof UserProfile; label: string; kind?: "textarea" | "date" | "url" | "email" }[] = [
@@ -8,7 +8,6 @@ const FIELDS: { key: keyof UserProfile; label: string; kind?: "textarea" | "date
 	{ key: "givenName", label: "名" },
 	{ key: "nickname", label: "昵称" },
 	{ key: "bio", label: "简介", kind: "textarea" },
-	{ key: "picture", label: "头像", kind: "url" },
 	{ key: "website", label: "网站", kind: "url" },
 	{ key: "email", label: "邮箱", kind: "email" },
 	{ key: "phone", label: "电话" },
@@ -18,6 +17,8 @@ const FIELDS: { key: keyof UserProfile; label: string; kind?: "textarea" | "date
 	{ key: "locale", label: "语言" },
 	{ key: "zoneinfo", label: "时区" },
 ];
+
+const ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
 
 export function Profile({
 	data,
@@ -30,6 +31,13 @@ export function Profile({
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const [saved, setSaved] = useState(false);
+	const pictureRef = useRef<HTMLInputElement>(null);
+	const coverRef = useRef<HTMLInputElement>(null);
+
+	const apply = (profile: UserProfile) => {
+		onChange({ ...data, user: { ...data.user, profile } });
+		setDraft(profile);
+	};
 
 	const save = async () => {
 		setError("");
@@ -40,8 +48,7 @@ export function Profile({
 				method: "PATCH",
 				body: JSON.stringify(draft),
 			});
-			onChange({ ...data, user: { ...data.user, profile: done.profile } });
-			setDraft(done.profile);
+			apply(done.profile);
 			setSaved(true);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "保存失败");
@@ -50,6 +57,44 @@ export function Profile({
 		}
 	};
 
+	const upload = async (kind: "picture" | "background", file: File | undefined) => {
+		if (!file) return;
+		setError("");
+		setSaved(false);
+		setBusy(true);
+		try {
+			const body = new FormData();
+			body.append("file", file);
+			const done = await api<{ profile: UserProfile }>(kind === "picture" ? API.picture : API.background, {
+				method: "POST",
+				body,
+			});
+			apply(done.profile);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "保存失败");
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	const remove = async (kind: "picture" | "background") => {
+		setError("");
+		setSaved(false);
+		setBusy(true);
+		try {
+			const done = await api<{ profile: UserProfile }>(kind === "picture" ? API.picture : API.background, {
+				method: "DELETE",
+			});
+			apply(done.profile);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "保存失败");
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	const initial = (draft.name || data.user.username).slice(0, 1).toUpperCase();
+
 	return (
 		<div className="stack">
 			<header className="hero compact">
@@ -57,6 +102,31 @@ export function Profile({
 			</header>
 			{error ? <p className="err banner">{error}</p> : null}
 			<section className="panel">
+				<div
+					className={draft.background ? "cover has-img" : "cover"}
+					style={draft.background ? { backgroundImage: `url(${draft.background})` } : undefined}
+				>
+					<div className="cover-actions">
+						<button type="button" className="ghost" disabled={busy} onClick={() => coverRef.current?.click()}>
+							背景
+						</button>
+						{draft.background ? (
+							<button type="button" className="ghost" disabled={busy} onClick={() => void remove("background")}>
+								移除
+							</button>
+						) : null}
+					</div>
+					<input
+						ref={coverRef}
+						type="file"
+						accept={ACCEPT}
+						hidden
+						onChange={(e) => {
+							void upload("background", e.target.files?.[0]);
+							e.target.value = "";
+						}}
+					/>
+				</div>
 				<form
 					className="pad stack-form"
 					onSubmit={(e) => {
@@ -64,6 +134,38 @@ export function Profile({
 						void save();
 					}}
 				>
+					<div className="portrait-row">
+						<button
+							type="button"
+							className="portrait"
+							disabled={busy}
+							onClick={() => pictureRef.current?.click()}
+							aria-label="头像"
+						>
+							{draft.picture ? <img src={draft.picture} alt="" /> : <span>{initial}</span>}
+						</button>
+						<div className="portrait-actions">
+							<button type="button" className="ghost" disabled={busy} onClick={() => pictureRef.current?.click()}>
+								头像
+							</button>
+							{draft.picture ? (
+								<button type="button" className="ghost" disabled={busy} onClick={() => void remove("picture")}>
+									移除
+								</button>
+							) : null}
+							<p className="row-sub">头像 2 MB 背景 4 MB</p>
+						</div>
+						<input
+							ref={pictureRef}
+							type="file"
+							accept={ACCEPT}
+							hidden
+							onChange={(e) => {
+								void upload("picture", e.target.files?.[0]);
+								e.target.value = "";
+							}}
+						/>
+					</div>
 					{FIELDS.map((field) =>
 						field.kind === "textarea" ? (
 							<textarea

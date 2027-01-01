@@ -1,4 +1,5 @@
 import { fail, ok, readJson } from "./http.ts";
+import { deleteMediaUrl, isHostedMediaUrl } from "./media-key.ts";
 import { authFromRequest } from "./session.ts";
 
 export const PROFILE_KEYS = [
@@ -7,6 +8,7 @@ export const PROFILE_KEYS = [
 	"familyName",
 	"nickname",
 	"picture",
+	"background",
 	"bio",
 	"website",
 	"email",
@@ -27,6 +29,7 @@ const MAX: Record<ProfileKey, number> = {
 	familyName: 40,
 	nickname: 40,
 	picture: 512,
+	background: 512,
 	bio: 500,
 	website: 512,
 	email: 120,
@@ -86,7 +89,10 @@ export function sanitizeProfile(input: unknown, current: Profile): Profile | nul
 			next[key] = "";
 			continue;
 		}
-		if ((key === "picture" || key === "website") && !validUrl(value)) return null;
+		if (key === "website" && !validUrl(value)) return null;
+		if ((key === "picture" || key === "background") && value !== current[key] && !isHostedMediaUrl(value)) {
+			return null;
+		}
 		if (key === "email" && !EMAIL_RE.test(value)) return null;
 		if (key === "birthdate" && !DATE_RE.test(value)) return null;
 		if (key === "locale" && !LOCALE_RE.test(value)) return null;
@@ -122,6 +128,7 @@ export function toUserinfo(
 	put("family_name", profile.familyName);
 	put("nickname", profile.nickname);
 	put("picture", profile.picture);
+	put("background", profile.background);
 	put("bio", profile.bio);
 	put("website", profile.website);
 	put("email", profile.email);
@@ -135,7 +142,17 @@ export function toUserinfo(
 	return out;
 }
 
-export async function handlePatchProfile(req: Request, db: D1Database): Promise<Response> {
+export async function saveProfile(db: D1Database, userId: string, profile: Profile): Promise<void> {
+	await db
+		.prepare(
+			`INSERT INTO profiles (user_id, data, updated_at) VALUES (?, ?, ?)
+			 ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`,
+		)
+		.bind(userId, JSON.stringify(profile), profile.updatedAt)
+		.run();
+}
+
+export async function handlePatchProfile(req: Request, db: D1Database, r2: R2Bucket): Promise<Response> {
 	const auth = await authFromRequest(db, req);
 	if (!auth) return fail("unauthenticated");
 	const body = await readJson(req);
@@ -143,12 +160,8 @@ export async function handlePatchProfile(req: Request, db: D1Database): Promise<
 	const current = await loadProfile(db, auth.user.id);
 	const next = sanitizeProfile(body, current);
 	if (!next) return fail("profile_invalid");
-	await db
-		.prepare(
-			`INSERT INTO profiles (user_id, data, updated_at) VALUES (?, ?, ?)
-			 ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`,
-		)
-		.bind(auth.user.id, JSON.stringify(next), next.updatedAt)
-		.run();
+	await saveProfile(db, auth.user.id, next);
+	if (current.picture && current.picture !== next.picture) await deleteMediaUrl(r2, current.picture);
+	if (current.background && current.background !== next.background) await deleteMediaUrl(r2, current.background);
 	return ok({ profile: next });
 }

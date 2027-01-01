@@ -26,7 +26,9 @@ Login / register succeed as `{ "status": "authenticated", "user": { "id", "usern
 | POST | `/api/auth/mfa/totp` · `/recovery` | MFA ticket |
 | POST | `/api/auth/mfa/passkey/begin` · `/finish` | MFA ticket |
 | GET | `/api/me` | session snapshot |
-| PATCH | `/api/me/profile` | name givenName familyName nickname picture bio website email locale zoneinfo birthdate location organization phone |
+| PATCH | `/api/me/profile` | name givenName familyName nickname bio website email locale zoneinfo birthdate location organization phone |
+| POST · DELETE | `/api/me/profile/picture` | JPEG PNG WebP GIF 2 MB 32–2048 |
+| POST · DELETE | `/api/me/profile/background` | JPEG PNG WebP GIF 4 MB 32–4096 |
 | PATCH | `/api/me/password` | `{ current, next }` |
 | POST | `/api/me/totp` | begin |
 | POST | `/api/me/totp/confirm` | `{ code }` |
@@ -53,7 +55,7 @@ import { userinfo } from "https://account.caelune.org/sdk.js"
 const user = await userinfo(request)
 ```
 
-Userinfo (`GET`/`POST` `/oauth/userinfo`, Bearer access token) returns `sub`, `preferred_username`, and filled profile claims (`name`, `given_name`, `family_name`, `nickname`, `picture`, `bio`, `website`, `email`, `locale`, `zoneinfo`, `birthdate`, `location`, `organization`, `phone_number`, `updated_at`).
+Userinfo (`GET`/`POST` `/oauth/userinfo`, Bearer access token) returns `sub`, `preferred_username`, and filled profile claims (`name`, `given_name`, `family_name`, `nickname`, `picture`, `background`, `bio`, `website`, `email`, `locale`, `zoneinfo`, `birthdate`, `location`, `organization`, `phone_number`, `updated_at`). Avatar and cover live in R2 (`caelune-account`, APAC) and are served at `/media/:userId/:kind/:id`.
 
 Register the page URL as the redirect. Developer console: `/developers`.
 
