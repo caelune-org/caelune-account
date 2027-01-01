@@ -51,6 +51,10 @@ export const API = {
 	session: (id: string) => "/api/me/sessions/" + encodeURIComponent(id),
 	revokeOtherSessions: "/api/me/sessions/revoke-others",
 	app: (id: string) => "/api/me/apps/" + encodeURIComponent(id),
+	clients: "/api/me/clients",
+	client: (id: string) => "/api/me/clients/" + encodeURIComponent(id),
+	oauthClient: (id: string) => "/api/oauth/client/" + encodeURIComponent(id),
+	consent: "/api/oauth/consent",
 } as const;
 
 export type AuthResult =

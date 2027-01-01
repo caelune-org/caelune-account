@@ -3,6 +3,8 @@ import { API, api, type ConsoleData } from "./lib/api.ts";
 import { useRoute } from "./lib/route.ts";
 import { PwaBar } from "./components/PwaBar.tsx";
 import { Apps } from "./pages/Apps.tsx";
+import { Consent } from "./pages/Consent.tsx";
+import { Developers } from "./pages/Developers.tsx";
 import { Login } from "./pages/Login.tsx";
 import { Overview } from "./pages/Overview.tsx";
 import { Security } from "./pages/Security.tsx";
@@ -65,6 +67,8 @@ export function App() {
 				<div className="boot-orb" />
 			</div>
 		);
+	} else if (route === "consent") {
+		body = data ? <Consent /> : <Login />;
 	} else if (!data || route === "login") {
 		body = <Login />;
 	} else {
@@ -76,6 +80,8 @@ export function App() {
 					<Sessions data={data} onChange={setData} onSignOut={() => void signOut()} />
 				) : route === "apps" ? (
 					<Apps data={data} onChange={setData} />
+				) : route === "developers" ? (
+					<Developers />
 				) : (
 					<Overview data={data} go={go} />
 				)}

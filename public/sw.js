@@ -13,7 +13,8 @@ function skipPath(pathname) {
 	return (
 		pathname.startsWith("/api/") ||
 		pathname.startsWith("/oauth/") ||
-		pathname.startsWith("/.well-known/")
+		pathname.startsWith("/.well-known/") ||
+		pathname.startsWith("/sdk")
 	);
 }
 

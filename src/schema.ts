@@ -92,6 +92,8 @@ export async function ensureSchema(db: D1Database): Promise<void> {
 	]);
 	await addColumn(db, "ALTER TABLE sessions ADD COLUMN user_agent TEXT");
 	await addColumn(db, "ALTER TABLE oauth_refresh ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0");
+	await addColumn(db, "ALTER TABLE oauth_clients ADD COLUMN owner_id TEXT");
+	await db.prepare("CREATE INDEX IF NOT EXISTS idx_oauth_clients_owner ON oauth_clients(owner_id)").run();
 	await addColumn(db, "ALTER TABLE users ADD COLUMN password_hash TEXT");
 	await addColumn(db, "ALTER TABLE users ADD COLUMN password_salt TEXT");
 	await addColumn(db, "ALTER TABLE users ADD COLUMN password_iters INTEGER");

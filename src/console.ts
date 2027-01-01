@@ -25,6 +25,8 @@ interface ClientRow {
 
 interface GrantRow {
 	client_id: string;
+	name: string;
+	first_party: number;
 	scope: string;
 	created_at: number | null;
 	expires_at: number;
@@ -57,17 +59,30 @@ export async function handleConsole(req: Request, db: D1Database): Promise<Respo
 			)
 			.bind(auth.user.id, now)
 			.all<SessionRow>(),
-		db.prepare("SELECT id, name, first_party FROM oauth_clients ORDER BY name").all<ClientRow>(),
+		db
+			.prepare("SELECT id, name, first_party FROM oauth_clients WHERE first_party = 1 ORDER BY name")
+			.all<ClientRow>(),
 		db
 			.prepare(
-				`SELECT client_id, MAX(scope) AS scope, MAX(created_at) AS created_at, MAX(expires_at) AS expires_at
-         FROM oauth_refresh WHERE user_id = ? AND expires_at > ? GROUP BY client_id`,
+				`SELECT c.id AS client_id, c.name, c.first_party, MAX(g.scope) AS scope,
+				        MAX(g.created_at) AS created_at, MAX(g.expires_at) AS expires_at
+				 FROM oauth_refresh g
+				 JOIN oauth_clients c ON c.id = g.client_id
+				 WHERE g.user_id = ? AND g.expires_at > ?
+				 GROUP BY c.id`,
 			)
 			.bind(auth.user.id, now)
 			.all<GrantRow>(),
 	]);
 	if (!profile) return fail("account_not_found");
 	const grantByClient = new Map(grants.results.map((g) => [g.client_id, g]));
+	const clientsById = new Map<string, ClientRow>();
+	for (const c of clients.results) clientsById.set(c.id, c);
+	for (const g of grants.results) {
+		if (!clientsById.has(g.client_id)) {
+			clientsById.set(g.client_id, { id: g.client_id, name: g.name, first_party: g.first_party });
+		}
+	}
 	return ok({
 		user: {
 			id: profile.id,
@@ -91,7 +106,7 @@ export async function handleConsole(req: Request, db: D1Database): Promise<Respo
 			current: s.id === auth.sessionId,
 			device: deviceFromUa(s.user_agent),
 		})),
-		apps: clients.results.map((c) => {
+		apps: [...clientsById.values()].map((c) => {
 			const grant = grantByClient.get(c.id);
 			return {
 				id: c.id,

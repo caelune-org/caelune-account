@@ -31,6 +31,7 @@ body {
 
 button,
 input,
+textarea,
 a {
 	font: inherit;
 	color: inherit;
@@ -726,6 +727,70 @@ input:focus {
 		transform: scale(1.35);
 		opacity: 1;
 	}
+}
+
+.consent-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 18px;
+}
+
+.consent-actions .primary {
+	width: 100%;
+}
+
+.dev-body {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 0 12px 12px;
+}
+
+.dev-body .mode-switch {
+	margin: 0;
+}
+
+.snippet-wrap {
+	position: relative;
+}
+
+.snippet {
+	margin: 0;
+	padding: 14px 44px 14px 16px;
+	border-radius: 16px;
+	background: var(--fill);
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 12.5px;
+	line-height: 1.55;
+	overflow-x: auto;
+	white-space: pre;
+}
+
+.snippet-wrap .icon-btn {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+}
+
+.uris {
+	min-height: 84px;
+	border: 0;
+	border-radius: 12px;
+	background: var(--fill);
+	padding: 12px 14px;
+	outline: none;
+	resize: vertical;
+	font: inherit;
+}
+
+.uris:focus {
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.mono {
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 12.5px;
 }
 
 .pwa-bar {

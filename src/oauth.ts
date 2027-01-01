@@ -1,4 +1,5 @@
-import { loadKeys, signAccessToken, signIdToken, type JwtKeys } from "./jwt.ts";
+import { fail, ok, readJson } from "./http.ts";
+import { signAccessToken, signIdToken, type JwtKeys } from "./jwt.ts";
 import { userFromRequest, type UserRow } from "./session.ts";
 import {
 	CODE_TTL_MS,
@@ -82,6 +83,20 @@ export async function handleAuthorize(req: Request, db: D1Database): Promise<Res
 		return Response.redirect(next.toString(), 302);
 	}
 
+	if (client.first_party !== 1) {
+		const grant = await db
+			.prepare(
+				"SELECT id FROM oauth_refresh WHERE user_id = ? AND client_id = ? AND expires_at > ?",
+			)
+			.bind(user.id, client.id, Date.now())
+			.first();
+		if (!grant) {
+			const consent = new URL("/consent", url.origin);
+			consent.search = url.search;
+			return Response.redirect(consent.toString(), 302);
+		}
+	}
+
 	return issueCodeAndRedirect(db, {
 		client,
 		user,
@@ -91,6 +106,54 @@ export async function handleAuthorize(req: Request, db: D1Database): Promise<Res
 		nonce,
 		state,
 	});
+}
+
+export async function handleClientLookup(req: Request, db: D1Database, id: string): Promise<Response> {
+	if (!(await userFromRequest(db, req))) return fail("unauthenticated");
+	const client = await loadClient(db, id);
+	if (!client) return fail("client_not_found");
+	return ok({ id: client.id, name: client.name });
+}
+
+export async function handleConsent(req: Request, db: D1Database): Promise<Response> {
+	const user = await userFromRequest(db, req);
+	if (!user) return fail("unauthenticated");
+	const body = await readJson<{
+		allow?: boolean;
+		clientId?: string;
+		redirectUri?: string;
+		state?: string;
+		codeChallenge?: string;
+		scope?: string;
+		nonce?: string | null;
+	}>(req);
+	if (!body) return fail("invalid_request");
+	const clientId = body.clientId ?? "";
+	const redirectUri = body.redirectUri ?? "";
+	const state = body.state ?? "";
+	const client = await loadClient(db, clientId);
+	if (!client) return fail("client_not_found");
+	if (!redirectAllowed(client, redirectUri)) return fail("redirect_invalid");
+	if (!body.allow) {
+		const u = new URL(redirectUri);
+		u.searchParams.set("error", "access_denied");
+		if (state) u.searchParams.set("state", state);
+		return ok({ redirect: u.toString() });
+	}
+	const challenge = body.codeChallenge ?? "";
+	if (!challenge) return fail("invalid_request");
+	const issued = await issueCodeAndRedirect(db, {
+		client,
+		user,
+		redirectUri,
+		challenge,
+		scope: parseScope(body.scope ?? null),
+		nonce: body.nonce ?? null,
+		state,
+	});
+	const redirect = issued.headers.get("Location");
+	if (!redirect) return fail("failed");
+	return ok({ redirect });
 }
 
 async function issueCodeAndRedirect(
@@ -312,5 +375,3 @@ export function discovery(): Record<string, unknown> {
 		id_token_signing_alg_values_supported: ["ES256"],
 	};
 }
-
-export { loadKeys };

@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 
-export type Route = "overview" | "security" | "sessions" | "apps" | "login";
+export type Route = "overview" | "security" | "sessions" | "apps" | "developers" | "login" | "consent";
 
 export function pathToRoute(path: string): Route {
 	if (path === "/login") return "login";
+	if (path === "/consent") return "consent";
 	if (path === "/keys" || path === "/security") return "security";
 	if (path === "/sessions") return "sessions";
 	if (path === "/apps") return "apps";
+	if (path === "/developers") return "developers";
 	return "overview";
 }
 
 export function routeToPath(route: Route): string {
 	if (route === "login") return "/login";
+	if (route === "consent") return "/consent";
 	if (route === "security") return "/security";
 	if (route === "sessions") return "/sessions";
 	if (route === "apps") return "/apps";
+	if (route === "developers") return "/developers";
 	return "/";
 }
 

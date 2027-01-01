@@ -1,7 +1,13 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { loadKeys } from "./jwt.ts";
-import { discovery, handleAuthorize, handleToken, handleUserinfo } from "./oauth.ts";
+import {
+	handleCreateClient,
+	handleDeleteClient,
+	handleListClients,
+	handleUpdateClient,
+} from "./clients.ts";
+import { discovery, handleAuthorize, handleClientLookup, handleConsent, handleToken, handleUserinfo } from "./oauth.ts";
 import { handleChangePassword, handleLogin, handleRegister } from "./auth-password.ts";
 import { handleMfaRecovery, handleMfaTotp } from "./mfa.ts";
 import { COOKIE, FIRST_PARTY_ORIGINS, clearCookieHeader, getCookie, sha256hex } from "./util.ts";
@@ -35,8 +41,13 @@ app.use("*", async (c, next) => {
 	}
 });
 
-app.use("/oauth/*", cors({ origin: FIRST_PARTY_ORIGINS, allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Content-Type", "Authorization"] }));
+app.use(
+	"/oauth/*",
+	cors({ origin: "*", allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Content-Type", "Authorization"] }),
+);
 app.use("/.well-known/*", cors({ origin: "*", allowMethods: ["GET", "OPTIONS"] }));
+app.use("/sdk.js", cors({ origin: "*", allowMethods: ["GET", "OPTIONS"] }));
+app.use("/sdk.d.ts", cors({ origin: "*", allowMethods: ["GET", "OPTIONS"] }));
 app.use(
 	"/api/*",
 	cors({
@@ -79,6 +90,29 @@ app.delete("/api/me/passkeys/:id", (c) => handleDeletePasskey(c.req.raw, c.env.D
 app.delete("/api/me/sessions/:id", (c) => handleDeleteSession(c.req.raw, c.env.DB, c.req.param("id")));
 app.post("/api/me/sessions/revoke-others", (c) => handleRevokeOtherSessions(c.req.raw, c.env.DB));
 app.delete("/api/me/apps/:id", (c) => handleRevokeApp(c.req.raw, c.env.DB, c.req.param("id")));
+app.get("/api/me/clients", (c) => handleListClients(c.req.raw, c.env.DB));
+app.post("/api/me/clients", (c) => handleCreateClient(c.req.raw, c.env.DB));
+app.patch("/api/me/clients/:id", (c) => handleUpdateClient(c.req.raw, c.env.DB, c.req.param("id")));
+app.delete("/api/me/clients/:id", (c) => handleDeleteClient(c.req.raw, c.env.DB, c.req.param("id")));
+app.get("/api/oauth/client/:id", (c) => handleClientLookup(c.req.raw, c.env.DB, c.req.param("id")));
+app.post("/api/oauth/consent", (c) => handleConsent(c.req.raw, c.env.DB));
+
+app.get("/sdk.js", async (c) => {
+	const res = await c.env.ASSETS.fetch(new Request(new URL("/sdk/index.js", c.req.url)));
+	const headers = new Headers(res.headers);
+	headers.set("Access-Control-Allow-Origin", "*");
+	headers.set("Cache-Control", "public, max-age=300");
+	headers.set("Content-Type", "text/javascript; charset=utf-8");
+	return new Response(res.body, { status: res.status, headers });
+});
+app.get("/sdk.d.ts", async (c) => {
+	const res = await c.env.ASSETS.fetch(new Request(new URL("/sdk/index.d.ts", c.req.url)));
+	const headers = new Headers(res.headers);
+	headers.set("Access-Control-Allow-Origin", "*");
+	headers.set("Cache-Control", "public, max-age=300");
+	headers.set("Content-Type", "text/plain; charset=utf-8");
+	return new Response(res.body, { status: res.status, headers });
+});
 
 app.get("/.well-known/openid-configuration", (c) => c.json(discovery()));
 app.get("/oauth/jwks", async (c) => {

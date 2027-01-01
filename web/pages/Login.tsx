@@ -10,7 +10,11 @@ import { API, ApiError, api, type AuthResult } from "../lib/api.ts";
 
 export function Login() {
 	const params = new URLSearchParams(window.location.search);
-	const next = params.get("next");
+	const next =
+		params.get("next") ||
+		(window.location.pathname !== "/login" && window.location.pathname !== "/"
+			? `${window.location.pathname}${window.location.search}`
+			: null);
 	const [mode, setMode] = useState<"login" | "register">("login");
 	const [username, setUsername] = useState("");
 	const [password, setPassword] = useState("");

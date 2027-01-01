@@ -9,7 +9,7 @@ export default defineConfig({
 		domains: ["account.caelune.org"],
 		assets: {
 			notFoundHandling: "single-page-application",
-			runWorkerFirst: ["/api/*", "/oauth/*", "/.well-known/*"],
+			runWorkerFirst: ["/api/*", "/oauth/*", "/.well-known/*", "/sdk.js", "/sdk.d.ts"],
 		},
 		env: {
 			DB: bindings.d1({
