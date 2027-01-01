@@ -16,7 +16,7 @@ export function QrCode({ value, size = 180 }: { value: string; size?: number }) 
 			height={size}
 			viewBox={`0 0 ${n} ${n}`}
 			shapeRendering="crispEdges"
-			aria-label="动态口令二维码"
+			aria-label="二维码"
 		>
 			<rect width={n} height={n} fill="#fffcf6" />
 			<path d={paths.join("")} fill="#1a1915" />

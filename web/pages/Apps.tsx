@@ -25,16 +25,14 @@ export function Apps({
 			});
 			setPending(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "撤销失败");
+			setError(err instanceof Error ? err.message : "操作失败");
 		}
 	};
 
 	return (
 		<div className="stack">
 			<header className="hero compact">
-				<p className="kicker">访问</p>
 				<h1>应用</h1>
-				<p className="lede">授权过的应用可以用你的 Caelune 身份登录</p>
 			</header>
 			{error && <p className="err banner">{error}</p>}
 			<div className="app-list">
@@ -46,14 +44,16 @@ export function Apps({
 								<div className="app-mark lg">{app.name.slice(0, 1)}</div>
 								<div className="app-copy">
 									<p className="app-name">{app.name}</p>
-									<p className="app-blurb">{meta?.blurb ?? "Caelune 第一方应用"}</p>
+									{meta?.blurb ? <p className="app-blurb">{meta.blurb}</p> : null}
 									<p className="row-sub">
 										{app.connected
-											? `已授权${app.connectedAt ? ` · ${relativeTime(app.connectedAt)}` : ""}`
-											: "尚未授权"}
+											? app.connectedAt
+												? relativeTime(app.connectedAt)
+												: "已授权"
+											: "未授权"}
 									</p>
 								</div>
-								<span className={app.connected ? "pill on" : "pill"}>{app.connected ? "已接入" : "未授权"}</span>
+								<span className={app.connected ? "pill on" : "pill"}>{app.connected ? "已授权" : "未授权"}</span>
 							</div>
 							<div className="app-actions">
 								{meta?.href ? (
@@ -70,10 +70,10 @@ export function Apps({
 							</div>
 							{pending === app.id && (
 								<div className="confirm">
-									<p>撤销后需要重新登录该应用</p>
+									<p>撤销授权</p>
 									<div>
 										<button type="button" className="danger-fill" onClick={() => void revoke(app.id)}>
-											确认撤销
+											确定
 										</button>
 										<button type="button" className="ghost" onClick={() => setPending(null)}>
 											取消

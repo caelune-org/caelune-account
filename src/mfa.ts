@@ -10,14 +10,14 @@ export async function handleMfaTotp(req: Request, db: D1Database, vaultKey: stri
 	try {
 		body = (await req.json()) as { ticket?: string; code?: string };
 	} catch {
-		return json({ error: "请求格式不正确" }, 400);
+		return json({ error: "请求无效" }, 400);
 	}
 	const user = await loadMfaUser(db, body.ticket ?? "");
-	if (!user) return json({ error: "验证已过期 请重新登录" }, 400);
-	if (user.totp_enabled !== 1 || !user.totp_secret) return json({ error: "未开启动态口令" }, 400);
+	if (!user) return json({ error: "登录已过期" }, 400);
+	if (user.totp_enabled !== 1 || !user.totp_secret) return json({ error: "未启用动态口令" }, 400);
 	const secret = await openSecret(vaultKey, user.totp_secret);
 	if (!secret || !(await totpMatches(secret, body.code ?? ""))) {
-		return json({ error: "动态口令不正确" }, 401);
+		return json({ error: "动态口令错误" }, 401);
 	}
 	await consumeMfaTicket(db, body.ticket ?? "");
 	const token = await issueSession(db, user.id, req);
@@ -29,10 +29,10 @@ export async function handleMfaRecovery(req: Request, db: D1Database): Promise<R
 	try {
 		body = (await req.json()) as { ticket?: string; code?: string };
 	} catch {
-		return json({ error: "请求格式不正确" }, 400);
+		return json({ error: "请求无效" }, 400);
 	}
 	const user = await loadMfaUser(db, body.ticket ?? "");
-	if (!user) return json({ error: "验证已过期 请重新登录" }, 400);
+	if (!user) return json({ error: "登录已过期" }, 400);
 	const normalized = (body.code ?? "").trim().toLowerCase().replace(/\s/g, "");
 	const rows = await db
 		.prepare("SELECT id, code_hash FROM recovery_codes WHERE user_id = ? AND used_at IS NULL")
@@ -40,7 +40,7 @@ export async function handleMfaRecovery(req: Request, db: D1Database): Promise<R
 		.all<{ id: string; code_hash: string }>();
 	const digest = await sha256hex(normalized);
 	const match = rows.results.find((r) => timingEqual(r.code_hash, digest));
-	if (!match) return json({ error: "恢复码不正确" }, 401);
+	if (!match) return json({ error: "恢复码错误" }, 401);
 	await consumeMfaTicket(db, body.ticket ?? "");
 	await db.prepare("UPDATE recovery_codes SET used_at = ? WHERE id = ?").bind(Date.now(), match.id).run();
 	const token = await issueSession(db, user.id, req);

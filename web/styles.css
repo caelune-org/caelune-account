@@ -127,6 +127,10 @@ h1 {
 	font-size: 28px;
 }
 
+.login-card h1 {
+	margin-bottom: 22px;
+}
+
 .sub,
 .lede {
 	margin: 8px 0 0;

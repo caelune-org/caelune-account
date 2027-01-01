@@ -34,7 +34,7 @@ export async function handleTotpBegin(req: Request, db: D1Database, vaultKey: st
 		.prepare("SELECT totp_enabled FROM users WHERE id = ?")
 		.bind(auth.user.id)
 		.first<{ totp_enabled: number }>();
-	if (row?.totp_enabled === 1) return json({ error: "已经开启动态口令" }, 409);
+	if (row?.totp_enabled === 1) return json({ error: "已启用动态口令" }, 409);
 	const secret = randomTotpSecret();
 	const pending = await sealSecret(vaultKey, secret);
 	await db.prepare("UPDATE users SET totp_pending = ? WHERE id = ?").bind(pending, auth.user.id).run();
@@ -53,17 +53,17 @@ export async function handleTotpConfirm(req: Request, db: D1Database, vaultKey: 
 	try {
 		body = (await req.json()) as { code?: string };
 	} catch {
-		return json({ error: "请求格式不正确" }, 400);
+		return json({ error: "请求无效" }, 400);
 	}
 	const row = await db
 		.prepare("SELECT totp_pending, totp_enabled FROM users WHERE id = ?")
 		.bind(auth.user.id)
 		.first<{ totp_pending: string | null; totp_enabled: number }>();
-	if (!row?.totp_pending) return json({ error: "请先添加动态口令" }, 400);
-	if (row.totp_enabled === 1) return json({ error: "已经开启动态口令" }, 409);
+	if (!row?.totp_pending) return json({ error: "请先绑定动态口令" }, 400);
+	if (row.totp_enabled === 1) return json({ error: "已启用动态口令" }, 409);
 	const secret = await openSecret(vaultKey, row.totp_pending);
 	if (!secret || !(await totpMatches(secret, body.code ?? ""))) {
-		return json({ error: "动态口令不正确" }, 401);
+		return json({ error: "动态口令错误" }, 401);
 	}
 	const sealed = await sealSecret(vaultKey, secret);
 	const codes = await issueRecoveryCodes(db, auth.user.id);
@@ -81,7 +81,7 @@ export async function handleTotpDisable(req: Request, db: D1Database, vaultKey: 
 	try {
 		body = (await req.json()) as { password?: string; code?: string };
 	} catch {
-		return json({ error: "请求格式不正确" }, 400);
+		return json({ error: "请求无效" }, 400);
 	}
 	const user = await db
 		.prepare("SELECT password_hash, password_salt, password_iters, totp_secret, totp_enabled FROM users WHERE id = ?")
@@ -93,7 +93,7 @@ export async function handleTotpDisable(req: Request, db: D1Database, vaultKey: 
 			totp_secret: string | null;
 			totp_enabled: number;
 		}>();
-	if (!user || user.totp_enabled !== 1) return json({ error: "未开启动态口令" }, 400);
+	if (!user || user.totp_enabled !== 1) return json({ error: "未启用动态口令" }, 400);
 	let allowed = false;
 	if (body.code && user.totp_secret) {
 		const secret = await openSecret(vaultKey, user.totp_secret);
@@ -107,7 +107,7 @@ export async function handleTotpDisable(req: Request, db: D1Database, vaultKey: 
 			user.password_iters || PASSWORD_ITERS,
 		);
 	}
-	if (!allowed) return json({ error: "请输入当前密码或动态口令" }, 401);
+	if (!allowed) return json({ error: "请验证身份" }, 401);
 	await db
 		.prepare("UPDATE users SET totp_secret = NULL, totp_pending = NULL, totp_enabled = 0 WHERE id = ?")
 		.bind(auth.user.id)

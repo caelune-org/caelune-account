@@ -56,17 +56,17 @@ async function takeChallenge(db: D1Database, id: string): Promise<ChallengeRow |
 export async function handleBegin(req: Request, db: D1Database): Promise<Response> {
 	const ip = req.headers.get("cf-connecting-ip") ?? "local";
 	if (!(await ipAllowed(db, await sha256hex(ip), 30))) {
-		return json({ error: "尝试过多 请稍后再试" }, 429);
+		return json({ error: "操作过于频繁" }, 429);
 	}
 	let body: { username?: string };
 	try {
 		body = (await req.json()) as { username?: string };
 	} catch {
-		return json({ error: "请求格式不正确" }, 400);
+		return json({ error: "请求无效" }, 400);
 	}
 	const username = (body.username ?? "").trim();
 	if (!USERNAME_RE.test(username)) {
-		return json({ error: "用户名需为 3-32 位字母、数字、点、连字符或下划线" }, 400);
+		return json({ error: "用户名格式无效" }, 400);
 	}
 	const now = Date.now();
 	await db.prepare("DELETE FROM challenges WHERE expires_at < ?").bind(now).run();
@@ -76,20 +76,20 @@ export async function handleBegin(req: Request, db: D1Database): Promise<Respons
 		.bind(username.toLowerCase())
 		.first<UserRow>();
 
-	if (!existing) return json({ error: "用户名或密码不正确" }, 401);
+	if (!existing) return json({ error: "用户名或密码错误" }, 401);
 	const authRow = await db
 		.prepare("SELECT password_hash FROM users WHERE id = ?")
 		.bind(existing.id)
 		.first<{ password_hash: string | null }>();
 	if (authRow?.password_hash) {
-		return json({ error: "请使用用户名和密码登录" }, 400);
+		return json({ error: "请使用密码登录" }, 400);
 	}
 	const creds = await db
 		.prepare("SELECT id, transports FROM credentials WHERE user_id = ?")
 		.bind(existing.id)
 		.all<{ id: string; transports: string | null }>();
 	if (creds.results.length === 0) {
-		return json({ error: "此账号没有通行密钥" }, 409);
+		return json({ error: "未设置通行密钥" }, 409);
 	}
 	const options = await generateAuthenticationOptions({
 		rpID: RP_ID,
@@ -111,15 +111,15 @@ export async function handleMfaPasskeyBegin(req: Request, db: D1Database): Promi
 	try {
 		body = (await req.json()) as { ticket?: string };
 	} catch {
-		return json({ error: "请求格式不正确" }, 400);
+		return json({ error: "请求无效" }, 400);
 	}
 	const peek = await peekMfaTicket(db, body.ticket ?? "");
-	if (!peek) return json({ error: "验证已过期 请重新登录" }, 400);
+	if (!peek) return json({ error: "登录已过期" }, 400);
 	const creds = await db
 		.prepare("SELECT id, transports FROM credentials WHERE user_id = ?")
 		.bind(peek.userId)
 		.all<{ id: string; transports: string | null }>();
-	if (creds.results.length === 0) return json({ error: "没有可用的通行密钥" }, 400);
+	if (creds.results.length === 0) return json({ error: "未设置通行密钥" }, 400);
 	const options = await generateAuthenticationOptions({
 		rpID: RP_ID,
 		allowCredentials: creds.results.map((r) => ({
@@ -141,23 +141,23 @@ export async function handleMfaPasskeyFinish(req: Request, db: D1Database): Prom
 	try {
 		body = (await req.json()) as { ticket?: string; challengeId?: string; response?: unknown };
 	} catch {
-		return json({ error: "请求格式不正确" }, 400);
+		return json({ error: "请求无效" }, 400);
 	}
 	if (!body.challengeId || !body.response || !body.ticket) {
-		return json({ error: "缺少验证信息" }, 400);
+		return json({ error: "验证信息不完整" }, 400);
 	}
 	const challenge = await takeChallenge(db, body.challengeId);
 	if (!challenge || challenge.kind !== "mfa-webauthn" || challenge.username !== body.ticket) {
-		return json({ error: "验证已过期 请重试" }, 400);
+		return json({ error: "登录已过期" }, 400);
 	}
 	const user = await loadMfaUser(db, body.ticket);
-	if (!user || user.id !== challenge.user_id) return json({ error: "验证已过期 请重新登录" }, 400);
+	if (!user || user.id !== challenge.user_id) return json({ error: "登录已过期" }, 400);
 	const response = body.response as AuthenticationResponseJSON;
 	const credRow = await db
 		.prepare("SELECT * FROM credentials WHERE id = ? AND user_id = ?")
 		.bind(response.id, user.id)
 		.first<CredentialRow>();
-	if (!credRow) return json({ error: "未知通行密钥" }, 400);
+	if (!credRow) return json({ error: "通行密钥无效" }, 400);
 	const origin = req.headers.get("Origin") || new URL(req.url).origin;
 	let verification;
 	try {
@@ -191,14 +191,14 @@ export async function handleFinish(req: Request, db: D1Database): Promise<Respon
 	try {
 		body = (await req.json()) as { challengeId?: string; response?: unknown };
 	} catch {
-		return json({ error: "请求格式不正确" }, 400);
+		return json({ error: "请求无效" }, 400);
 	}
 	if (!body.challengeId || !body.response) {
-		return json({ error: "缺少 challengeId 或 response" }, 400);
+		return json({ error: "验证信息不完整" }, 400);
 	}
 	const challenge = await takeChallenge(db, body.challengeId);
 	if (!challenge || (challenge.kind !== "register" && challenge.kind !== "login")) {
-		return json({ error: "验证已过期 请重试" }, 400);
+		return json({ error: "登录已过期" }, 400);
 	}
 	const origin = req.headers.get("Origin") || new URL(req.url).origin;
 	const now = Date.now();
@@ -242,7 +242,7 @@ export async function handleFinish(req: Request, db: D1Database): Promise<Respon
 					),
 			]);
 		} catch {
-			return json({ error: "用户名刚刚被占用" }, 409);
+			return json({ error: "用户名已占用" }, 409);
 		}
 		const token = await issueSession(db, challenge.user_id, req);
 		return sessionResponse({ id: challenge.user_id, username: challenge.username }, token, req);
@@ -254,7 +254,7 @@ export async function handleFinish(req: Request, db: D1Database): Promise<Respon
 		.bind(response.id, challenge.user_id)
 		.first<CredentialRow>();
 	if (!credRow || !challenge.user_id) {
-		return json({ error: "未知通行密钥" }, 400);
+		return json({ error: "通行密钥无效" }, 400);
 	}
 	let verification;
 	try {
@@ -329,14 +329,14 @@ export async function handleAddFinish(req: Request, db: D1Database): Promise<Res
 	try {
 		body = (await req.json()) as { challengeId?: string; response?: unknown };
 	} catch {
-		return json({ error: "请求格式不正确" }, 400);
+		return json({ error: "请求无效" }, 400);
 	}
 	if (!body.challengeId || !body.response) {
-		return json({ error: "缺少 challengeId 或 response" }, 400);
+		return json({ error: "验证信息不完整" }, 400);
 	}
 	const challenge = await takeChallenge(db, body.challengeId);
 	if (!challenge || challenge.kind !== "add" || challenge.user_id !== auth.user.id) {
-		return json({ error: "验证已过期 请重试" }, 400);
+		return json({ error: "登录已过期" }, 400);
 	}
 	const origin = req.headers.get("Origin") || new URL(req.url).origin;
 	let verification;
@@ -372,7 +372,7 @@ export async function handleAddFinish(req: Request, db: D1Database): Promise<Res
 			)
 			.run();
 	} catch {
-		return json({ error: "这把通行密钥已经登记过了" }, 409);
+		return json({ error: "通行密钥已登记" }, 409);
 	}
 	return json({
 		ok: true,

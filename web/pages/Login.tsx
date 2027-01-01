@@ -34,7 +34,7 @@ export function Login() {
 		e.preventDefault();
 		setError("");
 		if (mode === "register" && password !== confirm) {
-			setError("两次输入的密码不一致");
+			setError("密码不一致");
 			return;
 		}
 		setBusy(true);
@@ -50,7 +50,7 @@ export function Login() {
 			}
 			done();
 		} catch (err) {
-			if (err instanceof ApiError && err.message.includes("尚未设置密码")) {
+			if (err instanceof ApiError && err.message.includes("未设置密码")) {
 				setLegacyPasskey(true);
 			}
 			setError(err instanceof Error ? err.message : "登录失败");
@@ -141,10 +141,7 @@ export function Login() {
 					<div className="mark">
 						<Shield size={18} />
 					</div>
-					<h1>第二步验证</h1>
-					<p className="sub">
-						{hasTotp ? "密码已确认 请输入动态口令或使用通行密钥" : "密码已确认 请使用通行密钥"}
-					</p>
+					<h1>两步验证</h1>
 					{hasTotp && (
 						<form onSubmit={(e) => void submitTotp(e)}>
 							{useRecovery ? (
@@ -159,7 +156,7 @@ export function Login() {
 								<input
 									value={totp}
 									onChange={(e) => setTotp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-									placeholder="6 位动态口令"
+									placeholder="动态口令"
 									inputMode="numeric"
 									autoComplete="one-time-code"
 									autoFocus
@@ -176,12 +173,12 @@ export function Login() {
 						{hasPasskey && supported && (
 							<button type="button" className="ghost wide" disabled={busy} onClick={() => void submitPasskeyMfa()}>
 								<Fingerprint size={16} />
-								用通行密钥验证
+								通行密钥
 							</button>
 						)}
 						{hasTotp && (
 							<button type="button" className="text-btn" onClick={() => setUseRecovery(!useRecovery)}>
-								{useRecovery ? "改用动态口令" : "使用恢复码"}
+								{useRecovery ? "动态口令" : "恢复码"}
 							</button>
 						)}
 						<button
@@ -210,7 +207,6 @@ export function Login() {
 					<Crescent />
 				</div>
 				<h1>Caelune Account</h1>
-				<p className="sub">用账号密码登录 Caelune 产品 通行密钥和动态口令可作为第二步验证</p>
 				<div className="mode-switch">
 					<button type="button" className={mode === "login" ? "tab on" : "tab"} onClick={() => setMode("login")}>
 						登录
@@ -256,17 +252,16 @@ export function Login() {
 					)}
 					<button type="submit" disabled={busy || username.trim().length < 3 || password.length < 8}>
 						{busy ? <Loader2 size={16} className="spin" /> : null}
-						{busy ? "请稍候" : mode === "register" ? "创建账号" : "登录"}
+						{mode === "register" ? "注册" : "登录"}
 					</button>
 				</form>
 				{legacyPasskey && supported && (
 					<button type="button" className="ghost wide" disabled={busy} onClick={() => void submitLegacyPasskey()}>
 						<Fingerprint size={16} />
-						用通行密钥登录旧账号
+						通行密钥登录
 					</button>
 				)}
 				{error && <p className="err">{error}</p>}
-				<p className="hint">动态口令可写入 Caelune Auth 或其他验证器</p>
 			</div>
 		</div>
 	);

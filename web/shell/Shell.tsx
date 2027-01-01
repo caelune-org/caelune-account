@@ -58,12 +58,12 @@ export function Shell({
 						<span className="avatar">{data.user.username.slice(0, 1).toUpperCase()}</span>
 						<div>
 							<p className="who-name">{data.user.username}</p>
-							<p className="who-sub">通行证</p>
+							<p className="who-sub">账号</p>
 						</div>
 					</div>
 					<button type="button" className="nav-item" onClick={onSignOut}>
 						<LogOut size={16} />
-						退出
+						注销
 					</button>
 				</div>
 			</aside>
@@ -75,7 +75,7 @@ export function Shell({
 						</div>
 						<p className="brand-name">Account</p>
 					</div>
-					<button type="button" className="icon-btn" onClick={onSignOut} aria-label="退出">
+					<button type="button" className="icon-btn" onClick={onSignOut} aria-label="注销">
 						<LogOut size={16} />
 					</button>
 				</div>

@@ -36,9 +36,9 @@ export function Security({
 			onChange({ ...data, user: { ...data.user, hasPassword: true } });
 			setPwCurrent("");
 			setPwNext("");
-			setPwMsg(data.user.hasPassword ? "密码已更新" : "密码已设置");
+			setPwMsg(data.user.hasPassword ? "密码已更改" : "密码已设置");
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "无法更新密码");
+			setError(err instanceof Error ? err.message : "操作失败");
 		} finally {
 			setPwBusy(false);
 		}
@@ -52,7 +52,7 @@ export function Security({
 			setRecovery(null);
 			setCode("");
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "无法开始绑定");
+			setError(err instanceof Error ? err.message : "操作失败");
 		}
 	};
 
@@ -83,21 +83,17 @@ export function Security({
 			setConfirmDisable(false);
 			setDisablePw("");
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "无法关闭");
+			setError(err instanceof Error ? err.message : "操作失败");
 		}
 	};
 
 	return (
 		<div className="stack">
 			<header className="hero compact">
-				<p className="kicker">安全</p>
-				<h1>登录与验证</h1>
-				<p className="lede">默认使用账号密码 通行密钥和动态口令作为第二步验证</p>
+				<h1>安全</h1>
 			</header>
 			{error && <p className="err banner">{error}</p>}
-			{!data.user.hasPassword && (
-				<p className="err banner">这个账号还没有密码 设置后通行密钥会改成第二步验证</p>
-			)}
+			{!data.user.hasPassword && <p className="err banner">未设置密码</p>}
 
 			<section className="panel">
 				<div className="panel-head">
@@ -124,13 +120,13 @@ export function Security({
 							type="password"
 							value={pwNext}
 							onChange={(e) => setPwNext(e.target.value)}
-							placeholder={data.user.hasPassword ? "新密码" : "设置密码"}
+							placeholder={data.user.hasPassword ? "新密码" : "密码"}
 							autoComplete="new-password"
 							minLength={8}
 						/>
 						<button type="submit" className="primary" disabled={pwBusy || pwNext.length < 8}>
 							{pwBusy ? <Loader2 size={16} className="spin" /> : null}
-							{data.user.hasPassword ? "更新密码" : "设置密码"}
+							{data.user.hasPassword ? "更改" : "设置"}
 						</button>
 						{pwMsg && <p className="hint">{pwMsg}</p>}
 					</form>
@@ -141,21 +137,20 @@ export function Security({
 				<div className="panel-head">
 					<h2>动态口令</h2>
 					<span className={data.user.totpEnabled ? "pill on" : "pill"}>
-						{data.user.totpEnabled ? "已开启" : "未开启"}
+						{data.user.totpEnabled ? "已启用" : "未启用"}
 					</span>
 				</div>
 				<div className="pad">
-					<p className="lede tight">可扫入 Caelune Auth 或其他验证器</p>
 					{recovery && (
 						<div className="recovery">
-							<p className="row-title">请立即保存恢复码 只显示这一次</p>
+							<p className="row-title">恢复码</p>
 							<ul className="code-grid">
 								{recovery.map((c) => (
 									<li key={c}>{c}</li>
 								))}
 							</ul>
 							<button type="button" className="ghost" onClick={() => setRecovery(null)}>
-								已保存
+								确定
 							</button>
 						</div>
 					)}
@@ -167,7 +162,7 @@ export function Security({
 							<p className="mono secret">{pending.secret}</p>
 							<div className="app-actions">
 								<a className="ghost link" href={pending.authUrl}>
-									在 Caelune Auth 中添加
+									Caelune Auth
 									<ExternalLink size={14} />
 								</a>
 								<button
@@ -175,7 +170,7 @@ export function Security({
 									className="ghost"
 									onClick={() => void navigator.clipboard.writeText(pending.otpauth)}
 								>
-									复制链接
+									复制
 								</button>
 							</div>
 							<form
@@ -188,12 +183,12 @@ export function Security({
 								<input
 									value={code}
 									onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-									placeholder="输入 6 位动态口令"
+									placeholder="动态口令"
 									inputMode="numeric"
 									autoComplete="one-time-code"
 								/>
 								<button type="submit" className="primary" disabled={code.length !== 6}>
-									确认开启
+									启用
 								</button>
 							</form>
 						</div>
@@ -201,7 +196,7 @@ export function Security({
 					{!pending && !data.user.totpEnabled && (
 						<button type="button" className="primary" onClick={() => void startTotp()}>
 							<KeyRound size={16} />
-							添加动态口令
+							绑定
 						</button>
 					)}
 					{data.user.totpEnabled && !pending && (
@@ -216,7 +211,7 @@ export function Security({
 									/>
 									<div>
 										<button type="button" className="danger-fill" onClick={() => void disableTotp()}>
-											关闭动态口令
+											停用
 										</button>
 										<button type="button" className="ghost" onClick={() => setConfirmDisable(false)}>
 											取消
@@ -225,7 +220,7 @@ export function Security({
 								</div>
 							) : (
 								<button type="button" className="ghost" onClick={() => setConfirmDisable(true)}>
-									关闭动态口令
+									停用
 								</button>
 							)}
 						</>
@@ -236,9 +231,8 @@ export function Security({
 			<section className="panel nested">
 				<div className="panel-head">
 					<h2>通行密钥</h2>
-					<span className="pill">{data.passkeys.length ? `${data.passkeys.length} 把` : "未添加"}</span>
+					<span className="pill">{data.passkeys.length || "无"}</span>
 				</div>
-				<p className="lede tight pad-x">登录时在密码之后使用 作为第二步验证</p>
 				<Passkeys data={data} onChange={onChange} embedded />
 			</section>
 		</div>

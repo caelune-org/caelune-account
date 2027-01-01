@@ -77,16 +77,14 @@ export function Passkeys({
 				<div className="pad-x pad-bottom">
 					<button type="button" className="ghost" onClick={() => void add()} disabled={busy}>
 						{busy ? <Loader2 size={16} className="spin" /> : <Plus size={16} />}
-						添加通行密钥
+						添加
 					</button>
 				</div>
 			) : (
 				<header className="hero compact">
 					<div className="hero-row">
 						<div>
-							<p className="kicker">安全</p>
 							<h1>通行密钥</h1>
-							<p className="lede">登录时作为第二步验证</p>
 						</div>
 						<button type="button" className="primary" onClick={() => void add()} disabled={busy}>
 							{busy ? <Loader2 size={16} className="spin" /> : <Plus size={16} />}
@@ -101,7 +99,7 @@ export function Passkeys({
 					{data.passkeys.length === 0 && (
 						<li className="row">
 							<div>
-								<p className="row-sub">还没有通行密钥 添加后会在输入密码后要求验证</p>
+								<p className="row-sub">无</p>
 							</div>
 						</li>
 					)}
@@ -143,8 +141,8 @@ export function Passkeys({
 											{p.backedUp ? <em>已备份</em> : null}
 										</p>
 										<p className="row-sub">
-											{relativeTime(p.createdAt)} 添加
-											{p.lastUsedAt ? ` · ${relativeTime(p.lastUsedAt)} 用过` : ""}
+											{relativeTime(p.createdAt)}
+											{p.lastUsedAt ? ` · ${relativeTime(p.lastUsedAt)}` : ""}
 										</p>
 									</>
 								)}
@@ -177,10 +175,10 @@ export function Passkeys({
 				</ul>
 				{pendingDelete && (
 					<div className="confirm">
-						<p>删除后登录时不能再用这把密钥做第二步验证</p>
+						<p>删除通行密钥</p>
 						<div>
 							<button type="button" className="danger-fill" onClick={() => void remove(pendingDelete)}>
-								确认删除
+								确定
 							</button>
 							<button type="button" className="ghost" onClick={() => setPendingDelete(null)}>
 								取消

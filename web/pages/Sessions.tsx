@@ -45,13 +45,9 @@ export function Sessions({
 		<div className="stack">
 			<header className="hero compact">
 				<div className="hero-row">
-					<div>
-						<p className="kicker">安全</p>
-						<h1>会话</h1>
-						<p className="lede">每个已登录的浏览器都会出现在这里</p>
-					</div>
+					<h1>会话</h1>
 					<button type="button" className="ghost" disabled={others === 0} onClick={() => void revokeOthers()}>
-						退出其他设备
+						注销其他会话
 					</button>
 				</div>
 			</header>
@@ -66,16 +62,16 @@ export function Sessions({
 							<div className="grow">
 								<p className="row-title">
 									{s.device}
-									{s.current ? <em>当前设备</em> : null}
+									{s.current ? <em>当前</em> : null}
 								</p>
-								<p className="row-sub">{relativeTime(s.createdAt)} 登录</p>
+								<p className="row-sub">{relativeTime(s.createdAt)}</p>
 							</div>
 							<button
 								type="button"
 								className="ghost"
 								onClick={() => void revoke(s.id, s.current)}
 							>
-								{s.current ? "退出" : "撤销"}
+								{s.current ? "注销" : "终止"}
 							</button>
 						</li>
 					))}

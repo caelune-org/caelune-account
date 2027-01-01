@@ -92,13 +92,14 @@ export function getCookie(req: Request, name: string): string | null {
 }
 
 export function passkeyNameFromUa(ua: string | undefined): string {
-	if (!ua) return "Passkey";
-	if (/iPhone|iPad/.test(ua)) return "iPhone/iPad passkey";
-	if (/Android/.test(ua)) return "Android passkey";
-	if (/Mac OS/.test(ua)) return "Mac passkey";
-	if (/Windows/.test(ua)) return "Windows passkey";
-	if (/Linux/.test(ua)) return "Linux passkey";
-	return "Passkey";
+	if (!ua) return "通行密钥";
+	if (/iPhone/.test(ua)) return "iPhone";
+	if (/iPad/.test(ua)) return "iPad";
+	if (/Android/.test(ua)) return "Android";
+	if (/Mac OS/.test(ua)) return "Mac";
+	if (/Windows/.test(ua)) return "Windows";
+	if (/Linux/.test(ua)) return "Linux";
+	return "通行密钥";
 }
 
 export async function ipAllowed(db: D1Database, ipHash: string, perHour: number): Promise<boolean> {

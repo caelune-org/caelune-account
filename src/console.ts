@@ -112,15 +112,15 @@ export async function handleRenamePasskey(req: Request, db: D1Database, id: stri
 	try {
 		body = (await req.json()) as { name?: string };
 	} catch {
-		return json({ error: "请求格式不正确" }, 400);
+		return json({ error: "请求无效" }, 400);
 	}
 	const name = (body.name ?? "").trim();
-	if (name.length < 1 || name.length > 40) return json({ error: "名称需为 1 到 40 个字" }, 400);
+	if (name.length < 1 || name.length > 40) return json({ error: "名称无效" }, 400);
 	const row = await db
 		.prepare("SELECT id FROM credentials WHERE id = ? AND user_id = ?")
 		.bind(id, auth.user.id)
 		.first();
-	if (!row) return json({ error: "通行密钥不存在" }, 404);
+	if (!row) return json({ error: "通行密钥无效" }, 404);
 	await db.prepare("UPDATE credentials SET name = ? WHERE id = ?").bind(name, id).run();
 	return json({ ok: true, name });
 }
@@ -132,7 +132,7 @@ export async function handleDeletePasskey(req: Request, db: D1Database, id: stri
 		.prepare("SELECT id FROM credentials WHERE id = ? AND user_id = ?")
 		.bind(id, auth.user.id)
 		.first();
-	if (!row) return json({ error: "通行密钥不存在" }, 404);
+	if (!row) return json({ error: "通行密钥无效" }, 404);
 	await db.prepare("DELETE FROM credentials WHERE id = ?").bind(id).run();
 	return json({ ok: true });
 }
@@ -173,12 +173,12 @@ export async function handleRevokeApp(req: Request, db: D1Database, clientId: st
 }
 
 function deviceFromUa(ua: string | null): string {
-	if (!ua) return "未知设备";
+	if (!ua) return "未知";
 	if (/iPhone/.test(ua)) return "iPhone";
 	if (/iPad/.test(ua)) return "iPad";
 	if (/Android/.test(ua)) return "Android";
 	if (/Macintosh|Mac OS/.test(ua)) return "Mac";
 	if (/Windows/.test(ua)) return "Windows";
 	if (/Linux/.test(ua)) return "Linux";
-	return "浏览器";
+	return "未知";
 }

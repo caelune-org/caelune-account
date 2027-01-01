@@ -17,7 +17,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 		headers,
 	});
 	const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-	if (!res.ok) throw new ApiError(data.error || `请求失败 ${res.status}`, res.status);
+	if (!res.ok) throw new ApiError(data.error || "请求失败", res.status);
 	return data;
 }
 
@@ -63,7 +63,7 @@ export type ConsoleData = {
 
 export const APP_META: Record<string, { blurb: string; href: string }> = {
 	"caelune-mail": {
-		blurb: "同一份账号打开邮箱",
+		blurb: "邮件",
 		href: "https://mail.caelune.org",
 	},
 };

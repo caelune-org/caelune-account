@@ -5,7 +5,7 @@ export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 128;
 
 export function passwordIssue(password: string): string | null {
-	if (password.length < MIN_PASSWORD) return "密码至少 8 位";
+	if (password.length < MIN_PASSWORD) return "密码长度不足";
 	if (password.length > MAX_PASSWORD) return "密码过长";
 	return null;
 }

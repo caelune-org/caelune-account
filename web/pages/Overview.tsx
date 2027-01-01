@@ -1,7 +1,7 @@
 import { Fingerprint, KeyRound, LayoutGrid, MonitorSmartphone } from "lucide-react";
 import { APP_META, type ConsoleData } from "../lib/api.ts";
 import type { Route } from "../lib/route.ts";
-import { greeting, relativeTime } from "../lib/time.ts";
+import { relativeTime } from "../lib/time.ts";
 
 export function Overview({
 	data,
@@ -14,41 +14,36 @@ export function Overview({
 	return (
 		<div className="stack">
 			<header className="hero">
-				<p className="kicker">控制台</p>
-				<h1>
-					{greeting()}
-					<span className="hero-name"> {data.user.username}</span>
-				</h1>
-				<p className="lede">这是你的 Caelune 身份中心 管理密码 第二步验证 会话和已授权应用</p>
+				<h1>{data.user.username}</h1>
 			</header>
 			<div className="metrics">
 				<button className="metric" type="button" onClick={() => go("security")}>
 					<span className="metric-icon">
 						<KeyRound size={18} />
 					</span>
-					<strong>{data.user.totpEnabled || data.passkeys.length ? "开" : "关"}</strong>
-					<span>第二步验证</span>
+					<strong>{data.user.totpEnabled || data.passkeys.length ? "已启用" : "未启用"}</strong>
+					<span>两步验证</span>
 				</button>
 				<button className="metric" type="button" onClick={() => go("sessions")}>
 					<span className="metric-icon">
 						<MonitorSmartphone size={18} />
 					</span>
 					<strong>{data.sessions.length}</strong>
-					<span>活跃会话</span>
+					<span>会话</span>
 				</button>
 				<button className="metric" type="button" onClick={() => go("apps")}>
 					<span className="metric-icon">
 						<LayoutGrid size={18} />
 					</span>
 					<strong>{connected.length}</strong>
-					<span>已授权应用</span>
+					<span>应用</span>
 				</button>
 			</div>
 			<section className="panel">
 				<div className="panel-head">
 					<h2>应用</h2>
 					<button type="button" className="text-btn" onClick={() => go("apps")}>
-						全部
+						查看
 					</button>
 				</div>
 				<div className="app-grid">
@@ -59,9 +54,9 @@ export function Overview({
 								<div className="app-mark">{app.name.slice(0, 1)}</div>
 								<div className="app-copy">
 									<p className="app-name">{app.name}</p>
-									<p className="app-blurb">{meta?.blurb ?? "Caelune 第一方应用"}</p>
+									{meta?.blurb ? <p className="app-blurb">{meta.blurb}</p> : null}
 								</div>
-								<span className={app.connected ? "pill on" : "pill"}>{app.connected ? "已接入" : "未授权"}</span>
+								<span className={app.connected ? "pill on" : "pill"}>{app.connected ? "已授权" : "未授权"}</span>
 							</div>
 						);
 					})}
@@ -69,9 +64,9 @@ export function Overview({
 			</section>
 			<section className="panel">
 				<div className="panel-head">
-					<h2>最近会话</h2>
+					<h2>会话</h2>
 					<button type="button" className="text-btn" onClick={() => go("sessions")}>
-						管理
+						查看
 					</button>
 				</div>
 				<ul className="rows">
@@ -83,9 +78,9 @@ export function Overview({
 							<div>
 								<p className="row-title">
 									{s.device}
-									{s.current ? <em>当前设备</em> : null}
+									{s.current ? <em>当前</em> : null}
 								</p>
-								<p className="row-sub">{relativeTime(s.createdAt)} 登录</p>
+								<p className="row-sub">{relativeTime(s.createdAt)}</p>
 							</div>
 						</li>
 					))}
